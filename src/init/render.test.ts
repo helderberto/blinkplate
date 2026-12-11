@@ -13,7 +13,7 @@ describe('renderConfig', () => {
     expect(config.setup).toBe('pnpm install --frozen-lockfile');
     expect(config.start).toBe('pnpm dev');
     expect(config.url).toBe('http://localhost:5173');
-    expect(config.pages).toEqual([{ name: 'home', path: '/', mask: [] }]);
+    expect(config.pages).toEqual([{ name: 'home', path: '/', mask: [], auth: true }]);
   });
 
   it('passes parseConfig with the start placeholder', () => {
