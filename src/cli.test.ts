@@ -73,4 +73,11 @@ describe('runCli', () => {
     expect(await runCli(['comment', '--pr', '1'], io)).toBe(EXIT.error);
     expect(err.join('')).toContain('GITHUB_TOKEN');
   });
+
+  it('rejects an unknown --ci value for init', async () => {
+    const { io, err } = capture();
+
+    expect(await runCli(['init', '--ci', 'jenkins'], io)).toBe(EXIT.error);
+    expect(err.join('')).toContain('--ci must be github, buildkite or none');
+  });
 });

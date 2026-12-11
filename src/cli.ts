@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { autoComment } from '@/comment/auto';
 import { commentCommand } from '@/comment/comment';
 import { loadConfig } from '@/config/config';
+import { initCommand } from '@/init/init';
 import { serveReport } from '@/report/open';
 import { runCommand } from '@/run/run';
 import { EXIT, USAGE, type ExitCode } from '@/shared/constants';
@@ -34,9 +35,13 @@ const OPTIONS = {
   manual: { type: 'boolean', default: true },
   pr: { type: 'string' },
   port: { type: 'string', default: '4173' },
+  ci: { type: 'string', default: 'github' },
+  force: { type: 'boolean', default: false },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const;
+
+const CI_VALUES = ['github', 'buildkite', 'none'] as const;
 
 const parse = (argv: readonly string[]) => {
   try {
@@ -95,6 +100,15 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
     io.stdout.write(
       `Report: http://127.0.0.1:${values.port}/ (Ctrl+C to stop). Approvals commit to the current branch.\n`,
     );
+    return EXIT.ok;
+  }
+  if (command === 'init') {
+    const ci = CI_VALUES.find((value) => value === values.ci);
+    if (ci === undefined) {
+      throw new UsageError('--ci must be github, buildkite or none');
+    }
+    const log = (line: string) => io.stdout.write(line);
+    await initCommand({ cwd: io.cwd(), ci, force: values.force, log });
     return EXIT.ok;
   }
   throw new UsageError(`Unknown command: ${command}`);
