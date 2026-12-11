@@ -32,6 +32,7 @@ const OPTIONS = {
   out: { type: 'string', default: 'blinkplate-report' },
   'report-url': { type: 'string' },
   comment: { type: 'boolean', default: false },
+  status: { type: 'boolean', default: false },
   manual: { type: 'boolean', default: true },
   pr: { type: 'string' },
   port: { type: 'string', default: '4173' },
@@ -80,7 +81,7 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
       env: io.env,
       log,
     });
-    if (values.comment) {
+    if (values.comment && !values.status) {
       await autoComment({ cwd: io.cwd(), out: values.out, pr: values.pr, env: io.env, log });
     }
     return code;

@@ -40,7 +40,14 @@ export const decide = (observed: Observed, rules: Rules): Verdict => {
   return { state: approvedBy === null ? STATE.changed : STATE.approved, approvedBy };
 };
 
-const FAILING: readonly State[] = [STATE.broken, STATE.changed];
+interface ExitOptions {
+  readonly status: boolean;
+}
 
-export const exitCodeFor = (results: readonly Result[]): ExitCode =>
-  results.some((result) => FAILING.includes(result.state)) ? EXIT.changed : EXIT.ok;
+export const exitCodeFor = (
+  results: readonly Result[],
+  { status }: ExitOptions = { status: false },
+): ExitCode => {
+  const failing: readonly State[] = status ? [STATE.broken] : [STATE.broken, STATE.changed];
+  return results.some((result) => failing.includes(result.state)) ? EXIT.changed : EXIT.ok;
+};
