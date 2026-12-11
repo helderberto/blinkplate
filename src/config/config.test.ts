@@ -52,4 +52,33 @@ describe('parseConfig', () => {
   it('rejects unknown keys, so typos fail loudly', () => {
     expect(() => parseConfig({ ...minimal, page: [] })).toThrow(SetupError);
   });
+
+  it('has no auth by default and signs pages in', () => {
+    const config = parseConfig(minimal);
+
+    expect(config.auth).toBeUndefined();
+    expect(config.pages[0]?.auth).toBe(true);
+  });
+
+  it('keeps the auth script and a per-page opt-out', () => {
+    const pages = [
+      { name: 'home', path: '/' },
+      { name: 'login', path: '/login', auth: false },
+    ];
+
+    const config = parseConfig({ ...minimal, pages, auth: { script: 'blinkplate.auth.mjs' } });
+
+    expect(config.auth).toEqual({ script: 'blinkplate.auth.mjs' });
+    expect(config.pages.map((page) => page.auth)).toEqual([true, false]);
+  });
+
+  it('rejects unknown keys in auth', () => {
+    expect(() => parseConfig({ ...minimal, auth: { script: 'a.mjs', user: 'me' } })).toThrow(
+      SetupError,
+    );
+  });
+
+  it('rejects auth without a script', () => {
+    expect(() => parseConfig({ ...minimal, auth: {} })).toThrow(/script/);
+  });
 });

@@ -24,6 +24,11 @@ const pageSchema = z.strictObject({
   path: z.string().startsWith('/'),
   mask: z.array(z.string()).default([]),
   waitFor: z.string().optional(),
+  auth: z.boolean().default(true),
+});
+
+const authSchema = z.strictObject({
+  script: z.string().min(1),
 });
 
 const approveSchema = z.strictObject({
@@ -58,6 +63,7 @@ const configSchema = z.strictObject({
     .default(DEFAULT_VIEWPORTS.map((viewport) => ({ ...viewport }))),
   ignoreConsole: z.array(z.string()).default([]),
   fixedTime: z.iso.datetime({ offset: true }).optional(),
+  auth: authSchema.optional(),
   approve: approveSchema.prefault({}),
 });
 
