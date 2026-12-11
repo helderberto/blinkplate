@@ -13,6 +13,7 @@ import { renderMarkdown } from '@/report/report-md';
 import { captureSide } from '@/capture/side';
 import { SIDE } from '@/shared/types';
 import { publishStatus } from '@/status/publish';
+import { runUrlFrom } from '@/shared/run-url';
 
 export interface RunOptions {
   readonly cwd: string;
@@ -73,10 +74,11 @@ export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
       results,
       trailer: config.approve.trailer,
       reportUrl: options.reportUrl,
+      runUrl: runUrlFrom(options.env),
     });
     options.log(
       `
-${renderMarkdown(results, { reportUrl: options.reportUrl })}
+${renderMarkdown(results, { reportUrl: options.reportUrl, runUrl: runUrlFrom(options.env) })}
 Report: ${relative(options.cwd, outDir)}/
 `,
     );

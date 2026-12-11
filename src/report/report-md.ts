@@ -1,3 +1,4 @@
+import { joinUrl, renderGalleries } from './report-md-images';
 import { byAttention, countLine, describeResult } from './summary';
 import { STATE, type Result } from '@/shared/types';
 
@@ -5,9 +6,8 @@ const cell = (text: string) => text.replaceAll('|', '\\|').replaceAll('\n', ' ')
 
 export interface MarkdownOptions {
   readonly reportUrl?: string | undefined;
+  readonly runUrl?: string | undefined;
 }
-
-const joinUrl = (url: string, path: string) => `${url.replace(/\/+$/, '')}/${path}`;
 
 const imageLinks = (result: Result, reportUrl: string | undefined): string => {
   if (reportUrl === undefined) {
@@ -22,10 +22,15 @@ const imageLinks = (result: Result, reportUrl: string | undefined): string => {
   return links.length === 0 ? '' : ` (${links.join(', ')})`;
 };
 
-const footer = (reportUrl: string | undefined) =>
-  reportUrl === undefined
-    ? 'Open `index.html` in the report folder to compare the baseline with the new version.'
-    : `[Open the report](${joinUrl(reportUrl, 'index.html')}) to compare the baseline with the new version.`;
+const footer = ({ reportUrl, runUrl }: MarkdownOptions) => {
+  if (reportUrl !== undefined) {
+    return `[Open the report](${joinUrl(reportUrl, 'index.html')}) to compare the baseline with the new version.`;
+  }
+  if (runUrl !== undefined) {
+    return `[Download the report](${runUrl}) from the run, then open \`index.html\` to compare the baseline with the new version.`;
+  }
+  return 'Open `index.html` in the report folder to compare the baseline with the new version.';
+};
 
 export const renderMarkdown = (
   results: readonly Result[],
@@ -48,7 +53,8 @@ export const renderMarkdown = (
     '',
     ...table,
     '',
-    footer(options.reportUrl),
+    ...(options.reportUrl === undefined ? [] : renderGalleries(results, options.reportUrl)),
+    footer(options),
     '',
   ].join('\n');
 };
