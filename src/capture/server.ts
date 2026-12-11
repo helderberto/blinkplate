@@ -70,6 +70,11 @@ const waitForUrl = async (
 };
 
 export const startServer = async (options: ServerOptions): Promise<RunningServer> => {
+  if (await answers(options.url)) {
+    throw new SetupError(
+      `${options.url} already answers before "${options.command}" started. Stop what runs there, or move \`url\` and \`start\` to a free port.`,
+    );
+  }
   const log = openSync(options.logFile, 'a');
   const child = spawn(options.command, {
     cwd: options.cwd,

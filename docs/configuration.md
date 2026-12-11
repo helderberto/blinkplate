@@ -35,7 +35,7 @@ The config is read from the new version and used for both sides, so the baseline
 |---|---|---|
 | `setup` | none | Shell command run in each side's folder first, such as installing dependencies. The baseline is a fresh worktree, so it usually needs one. |
 | `build` | none | Shell command run after `setup`. |
-| `start` | required | Shell command that starts the app and keeps running. blinkplate stops it, and everything it started, when the side is captured. |
+| `start` | required | Shell command that starts the app and keeps running in the foreground. blinkplate stops it, and everything it started, when the side is captured. Nothing else may answer at `url` before it starts. |
 | `url` | required | Where the app answers. Page paths are resolved against it. |
 | `startTimeout` | `120000` | Milliseconds to wait for `url` to answer. |
 | `pages` | required | Pages to capture: `name` (letters, digits, `-` and `_`, unique), `path` (starts with `/`), optional `mask` and `waitFor`. |
@@ -49,6 +49,14 @@ The config is read from the new version and used for both sides, so the baseline
 | `approve.maxDiffRatio` | `0` | Share of pixels, from 0 to 1, that may change without approval. |
 | `approve.pages` | `[]` | Page names whose changes are always approved. |
 | `approve.trailer` | `Blinkplate-Approved` | Commit trailer that approves the branch's changes by hand. |
+
+### Keep `start` in the foreground
+
+blinkplate can only stop a server that `start` keeps running. Astro 7 moves `astro preview` to the background when an AI agent runs it, so add `--ignore-lock`:
+
+```json
+"start": "astro preview --port 4321 --ignore-lock"
+```
 
 ## Logged-in pages
 

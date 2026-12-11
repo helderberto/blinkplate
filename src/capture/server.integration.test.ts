@@ -29,6 +29,20 @@ describe('startServer', () => {
     expect(await reachable(url)).toBe(false);
   });
 
+  it('fails setup when something already answers at the url', async ({ tempDir }) => {
+    await createSite({ dir: tempDir, html: page('hi') });
+    const port = await freePort();
+    const url = `http://127.0.0.1:${port}`;
+    const options = { cwd: tempDir, url, timeout: 15_000, logFile: join(tempDir, 'server.log') };
+    const first = await startServer({ ...options, command: `PORT=${port} node server.mjs` });
+
+    const second = startServer({ ...options, command: `PORT=${port} node server.mjs` });
+
+    await expect(second).rejects.toThrow(SetupError);
+    await expect(second).rejects.toThrow(/already answers/);
+    await first.stop();
+  });
+
   it('fails setup when the command exits before the app answers', async ({ tempDir }) => {
     const start = startServer({
       command: 'exit 3',
