@@ -1,6 +1,8 @@
 import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { loadConfig } from '@/config/config';
 import { serveReport } from '@/report/open';
 import { runCommand } from '@/run/run';
 import { EXIT, USAGE, type ExitCode } from '@/shared/constants';
@@ -63,8 +65,17 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
     return runCommand({ ...values, base: values.base, cwd: io.cwd(), env: io.env, log });
   }
   if (command === 'open') {
-    await serveReport({ dir: `${io.cwd()}/${values.out}`, port: Number(values.port) });
-    io.stdout.write(`Report: http://127.0.0.1:${values.port}/ (Ctrl+C to stop)\n`);
+    const cwd = io.cwd();
+    const config = await loadConfig(resolve(cwd, values.config));
+    await serveReport({
+      dir: `${cwd}/${values.out}`,
+      port: Number(values.port),
+      cwd,
+      trailer: config.approve.trailer,
+    });
+    io.stdout.write(
+      `Report: http://127.0.0.1:${values.port}/ (Ctrl+C to stop). Approvals commit to the current branch.\n`,
+    );
     return EXIT.ok;
   }
   throw new UsageError(`Unknown command: ${command}`);

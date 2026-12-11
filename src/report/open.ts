@@ -1,6 +1,11 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
+
+import { approvePages } from './approve';
+import { TOKEN_HEADER, TOKEN_META } from '@/shared/constants';
+import { SetupError } from '@/shared/errors';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -9,15 +14,66 @@ const TYPES: Record<string, string> = {
   '.json': 'application/json',
 };
 
+const MAX_BODY = 64 * 1024;
+
+interface ServeOptions {
+  readonly dir: string;
+  readonly port: number;
+  readonly cwd: string;
+  readonly trailer: string;
+}
+
 const fileFor = (root: string, url: string | undefined) => {
   const path = decodeURIComponent(new URL(url ?? '/', 'http://report').pathname);
   const file = resolve(root, `.${path.endsWith('/') ? `${path}index.html` : path}`);
   return file.startsWith(`${root}${sep}`) ? file : null;
 };
 
-export const serveReport = (options: { dir: string; port: number }): Promise<Server> => {
+const sameToken = (given: string | string[] | undefined, token: string) => {
+  const actual = Buffer.from(typeof given === 'string' ? given : '');
+  const expected = Buffer.from(token);
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+};
+
+const send = (res: ServerResponse, reply: { status: number; body: unknown }) => {
+  res.writeHead(reply.status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(reply.body));
+};
+
+const readBody = async (req: IncomingMessage): Promise<unknown> => {
+  const text = Buffer.concat(await req.toArray()).toString('utf8');
+  if (text.length > MAX_BODY) {
+    throw new SetupError('Request too large');
+  }
+  return JSON.parse(text) as unknown;
+};
+
+const withToken = (html: string, token: string) =>
+  html.replace('</head>', `<meta name="${TOKEN_META}" content="${token}"></head>`);
+
+export const serveReport = (options: ServeOptions): Promise<Server> => {
   const root = resolve(options.dir);
+  const token = randomBytes(16).toString('hex');
+  const approve = async (req: IncomingMessage, res: ServerResponse) => {
+    if (!sameToken(req.headers[TOKEN_HEADER], token)) {
+      send(res, { status: 403, body: { error: 'Missing or wrong token' } });
+      return;
+    }
+    const body = await readBody(req).catch(() => null);
+    const outcome = await approvePages({ ...options, dir: root, body }).catch((error: unknown) => ({
+      status: 400 as const,
+      error: error instanceof Error ? error.message : String(error),
+    }));
+    send(res, {
+      status: outcome.status,
+      body: outcome.status === 200 ? { pages: outcome.pages } : outcome,
+    });
+  };
   const server = createServer((req, res) => {
+    if (req.method === 'POST' && req.url === '/api/approve') {
+      void approve(req, res);
+      return;
+    }
     const file = fileFor(root, req.url);
     const notFound = () => {
       res.writeHead(404, { 'content-type': 'text/plain' });
@@ -29,7 +85,7 @@ export const serveReport = (options: { dir: string; port: number }): Promise<Ser
     }
     readFile(file).then((body) => {
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
-      res.end(body);
+      res.end(file.endsWith(`${sep}index.html`) ? withToken(body.toString('utf8'), token) : body);
     }, notFound);
   });
   return new Promise((done) => {
