@@ -66,6 +66,23 @@ When you host the report, pass its address so the comment links to it:
 
 See [Hosting](./hosting.md) for where to put the folder.
 
+### Comment as a bot
+
+The comment comes from whoever owns the token. With `github.token` it shows as `github-actions[bot]`. For a `blinkplate[bot]` name, create a GitHub App with the `Pull requests: write` permission, install it on the repo, and store its ID and private key as secrets:
+
+```yaml
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.BLINKPLATE_APP_ID }}
+          private-key: ${{ secrets.BLINKPLATE_APP_KEY }}
+      - run: pnpm blinkplate run --base "origin/$GITHUB_BASE_REF" --comment
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+```
+
+`run --comment` posts the comment after the comparison, and only when `GITHUB_TOKEN` or `GH_TOKEN` is set. Without a token it skips with a note, and a failed post never changes the exit code.
+
 To review a change, open the run's summary for the table, and download the `blinkplate-report` artifact for the side-by-side comparison.
 
 ## Other CI
@@ -81,9 +98,11 @@ steps:
       - pnpm install --frozen-lockfile
       - pnpm exec playwright install --with-deps chromium
       - git fetch origin "$BUILDKITE_PULL_REQUEST_BASE_BRANCH"
-      - pnpm blinkplate run --base "origin/$BUILDKITE_PULL_REQUEST_BASE_BRANCH"
+      - pnpm blinkplate run --base "origin/$BUILDKITE_PULL_REQUEST_BASE_BRANCH" --comment
     artifact_paths: blinkplate-report/**/*
 ```
+
+To get the comment, set `GITHUB_TOKEN` as a Buildkite secret: a fine-grained token or a GitHub App token with `Pull requests: write`. blinkplate reads the repo from `BUILDKITE_REPO` and the pull request from `BUILDKITE_PULL_REQUEST`.
 
 GitLab CI:
 
