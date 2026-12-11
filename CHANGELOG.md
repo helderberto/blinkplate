@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
 ### Added
 
 - `blinkplate init` sets up a project in one command: it detects your package manager, start script and port, then writes `blinkplate.config.json`, a `.gitignore` entry and a GitHub Actions workflow (`--ci buildkite` or `--ci none` for others). It never overwrites a file unless you pass `--force`.
@@ -51,7 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blinkplate open` serves the last report.
 - Exit codes: 0 when nothing changed or every change is approved, 1 for a broken page or an unapproved change, 2 for a setup error.
 
-[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.4.0...HEAD
+[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/helderberto/blinkplate/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/helderberto/blinkplate/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/helderberto/blinkplate/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/helderberto/blinkplate/compare/v0.1.1...v0.2.0
