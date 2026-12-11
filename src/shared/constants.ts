@@ -18,6 +18,7 @@ Commands:
   comment  Post the report to a GitHub pull request as one sticky comment
   decide   Set the blinkplate commit status from a ticked pull request comment (issue_comment event)
   open     Serve the last report
+  review   Serve a report folder or a pull request's CI artifact, and approve from it
   init     Write a config, .gitignore entry and CI file for this project
 
 Options for run:
@@ -37,6 +38,11 @@ Options for open:
   --config <file>    Config file (default: blinkplate.config.json)
   --out <dir>        Report folder (default: blinkplate-report)
   --port <port>      Port to serve on (default: 4173)
+
+Options for review (<folder> or <GitHub pull request URL>):
+  --artifact <name>  Artifact to download for a pull request URL (default: blinkplate-report)
+  --port <port>      Port to serve on (default: 4173)
+  --no-browser       Print the URL without opening the browser
 
 Options for init:
   --ci <name>        github, buildkite or none (default: github)
