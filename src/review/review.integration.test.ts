@@ -22,12 +22,23 @@ const report = async (dir: string, target: boolean) => {
   }
 };
 
-const start = async ({ tempDir, target, gh }: { tempDir: string; target: string; gh?: Gh }) => {
+const start = async ({
+  tempDir,
+  target,
+  gh,
+  ...names
+}: {
+  tempDir: string;
+  target: string;
+  gh?: Gh;
+  artifact?: string;
+  name?: string;
+}) => {
   const lines: string[] = [];
   const port = await freePort();
   const server = await reviewReport({
     target,
-    artifact: 'blinkplate-report',
+    ...names,
     port,
     browser: false,
     cwd: tempDir,
@@ -38,7 +49,47 @@ const start = async ({ tempDir, target, gh }: { tempDir: string; target: string;
   return { server, lines, url: `http://127.0.0.1:${port}/` };
 };
 
+const downloaded = async (tempDir: string, names: { artifact?: string; name?: string }) => {
+  const asked: string[] = [];
+  const gh: Gh = async (args) => {
+    if (args[0] === 'run') {
+      asked.push(args[4] ?? '');
+      await mkdir(args[6] ?? '', { recursive: true });
+      await writeFile(join(args[6] ?? '', 'index.html'), '<html><head></head></html>');
+      return '';
+    }
+    const path = args.find((arg) => arg.startsWith('repos/')) ?? '';
+    if (path.endsWith('/pulls/7')) {
+      return 'abc';
+    }
+    if (path.includes('/runs?head_sha=')) {
+      return JSON.stringify({ workflow_runs: [{ id: 2, status: 'completed' }] });
+    }
+    return JSON.stringify({ artifacts: [{ name: 'x', expired: false }] });
+  };
+  const { server } = await start({
+    tempDir,
+    target: 'https://github.com/acme/web/pull/7',
+    gh,
+    ...names,
+  });
+  server.close();
+  return asked;
+};
+
 describe('reviewReport', () => {
+  it('downloads blinkplate-report by default', async ({ tempDir }) => {
+    expect(await downloaded(tempDir, {})).toEqual(['blinkplate-report']);
+  });
+
+  it('downloads the artifact of a named app', async ({ tempDir }) => {
+    expect(await downloaded(tempDir, { name: 'web' })).toEqual(['blinkplate-report-web']);
+  });
+
+  it('prefers an explicit artifact over the name', async ({ tempDir }) => {
+    expect(await downloaded(tempDir, { name: 'web', artifact: 'mine' })).toEqual(['mine']);
+  });
+
   it('serves a report folder and says approvals commit to the branch', async ({ tempDir }) => {
     await report(tempDir, false);
     const { server, lines, url } = await start({ tempDir, target: 'blinkplate-report' });

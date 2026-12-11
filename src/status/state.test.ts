@@ -22,6 +22,19 @@ describe('renderState', () => {
   });
 });
 
+describe('named state', () => {
+  it('round-trips the name', () => {
+    const named = { ...data, name: 'web' };
+
+    expect(parseState(renderState(named))).toEqual(named);
+  });
+
+  it('leaves the name out of an unnamed state', () => {
+    expect(renderState(data)).not.toContain('name');
+    expect(parseState(renderState(data))).not.toHaveProperty('name');
+  });
+});
+
 describe('parseState', () => {
   it('returns null without a marker or with a malformed one', () => {
     expect(parseState('just a comment')).toBeNull();

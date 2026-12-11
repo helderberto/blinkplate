@@ -1,5 +1,3 @@
-export const CONTEXT = 'blinkplate';
-
 export type CheckState = 'success' | 'failure' | 'pending';
 
 export interface CheckOutcome {
@@ -18,6 +16,7 @@ export interface CommentState {
   readonly sha: string;
   readonly pages: readonly string[];
   readonly broken: readonly string[];
+  readonly name?: string | undefined;
 }
 
 export interface StatusTarget {

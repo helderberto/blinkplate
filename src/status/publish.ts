@@ -9,6 +9,7 @@ import { writeStatusData } from './data';
 import { postStatus } from './github';
 import { outcomeOf } from './outcome';
 import { headSha } from './sha';
+import { contextFor } from '@/shared/name';
 import { runUrlFrom } from '@/shared/run-url';
 import { reviewHintFrom } from '@/shared/review-hint';
 
@@ -18,6 +19,7 @@ interface PublishOptions {
   readonly results: readonly Result[];
   readonly pr?: string | undefined;
   readonly comment: boolean;
+  readonly name?: string | undefined;
   readonly reportUrl?: string | undefined;
   readonly trailer: string;
   readonly env: NodeJS.ProcessEnv;
@@ -29,7 +31,7 @@ const pagesIn = (results: readonly Result[], state: State) => [
 ];
 
 export const publishStatus = async (options: PublishOptions): Promise<void> => {
-  const { cwd, out, results, env, log } = options;
+  const { cwd, out, results, env, log, name } = options;
   const eventPath = env['GITHUB_EVENT_PATH'];
   const event = eventPath ? await readFile(eventPath, 'utf8').catch(() => null) : null;
   const target = resolveTarget({ env, pr: options.pr, event });
@@ -38,10 +40,11 @@ export const publishStatus = async (options: PublishOptions): Promise<void> => {
     sha: headSha({ env, event }),
     pages: pagesIn(results, STATE.changed),
     broken: pagesIn(results, STATE.broken),
+    ...(name === undefined ? {} : { name }),
   };
   await writeStatusData({ dir, data: { ...base, target: null } });
   const posted = options.comment
-    ? await autoComment({ cwd, out, pr: options.pr ?? String(target.pr), env, log })
+    ? await autoComment({ cwd, out, pr: options.pr ?? String(target.pr), name, env, log })
     : null;
   if (posted !== null) {
     const { owner, repo, pr, apiUrl } = target;
@@ -58,8 +61,9 @@ export const publishStatus = async (options: PublishOptions): Promise<void> => {
       trailer: options.trailer,
       reportUrl: options.reportUrl,
       runUrl: runUrlFrom(env),
-      review: reviewHintFrom({ env, pr: target.pr }),
+      review: reviewHintFrom({ env, pr: target.pr, name }),
       commentUrl: posted.url,
+      name,
     });
   }
   const outcome = outcomeOf({ ...base, approved: [], rejected: [] });
@@ -67,7 +71,8 @@ export const publishStatus = async (options: PublishOptions): Promise<void> => {
     target,
     sha: base.sha,
     outcome,
+    name,
     targetUrl: posted?.url ?? options.reportUrl,
   });
-  log(`Status blinkplate: ${outcome.state}, ${outcome.description}\n`);
+  log(`Status ${contextFor(name)}: ${outcome.state}, ${outcome.description}\n`);
 };

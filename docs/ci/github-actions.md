@@ -133,6 +133,30 @@ jobs:
 
 **3. Require the status.** In the branch protection of `main`, require the `blinkplate` status context instead of the job (see [Make it a required check](#make-it-a-required-check)). The check then stays pending until every change is decided.
 
+## Monorepos
+
+Give each app its own job or workflow, config and report folder. Run `blinkplate` from the app folder, or pass `--config apps/web/blinkplate.config.json` from the root. The commands in the config run from where you start blinkplate. `--name web` keeps the apps from sharing a check and a comment.
+
+```yaml
+      - run: pnpm blinkplate run --base "origin/$GITHUB_BASE_REF" --out blinkplate-report-web --name web --status --comment
+        working-directory: apps/web
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blinkplate-report-web
+          path: apps/web/blinkplate-report-web
+```
+
+With `--name web`:
+
+- the status context is `blinkplate/web`, and `decide` sets it from that app's comment;
+- the comment is headed `## blinkplate: web`, and each app keeps its own comment;
+- `blinkplate review <PR URL> --name web` downloads the artifact `blinkplate-report-web`.
+
+Upload each app's report as `blinkplate-report-<name>`, and require each `blinkplate/<name>` context in the branch protection. A name may hold letters, digits, `-` and `_`. Without `--name` the context stays `blinkplate`.
+
 ## Make it a required check
 
 Without this step, a red check doesn't block the merge. In the branch protection or ruleset of `main`, require the status check `blinkplate`, the job name. The check must have run once before GitHub lists it.

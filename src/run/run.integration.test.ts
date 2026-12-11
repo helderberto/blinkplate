@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { http, HttpResponse } from 'msw';
@@ -26,6 +26,7 @@ const run = (
     env?: NodeJS.ProcessEnv;
     reportUrl?: string;
     status?: boolean;
+    name?: string;
   } = {},
 ) =>
   runCommand({
@@ -37,6 +38,7 @@ const run = (
     env: overrides.env ?? {},
     reportUrl: overrides.reportUrl,
     status: overrides.status ?? false,
+    name: overrides.name,
     comment: false,
     pr: '3',
     log: () => true,
@@ -129,6 +131,43 @@ describe('runCommand', () => {
     await run(tempDir);
 
     expect(git(tempDir, ['worktree', 'list']).split('\n')).toHaveLength(1);
+  });
+
+  it('runs both sides from the same folder when the app lives in a subfolder', async ({
+    tempDir,
+  }) => {
+    await createSite({ dir: tempDir, html: BASELINE });
+    const app = join(tempDir, 'apps', 'web');
+    await mkdir(app, { recursive: true });
+    git(tempDir, ['mv', 'server.mjs', 'index.html', 'blinkplate.config.json', 'apps/web']);
+    git(tempDir, ['commit', '--quiet', '-m', 'move app']);
+    git(tempDir, ['switch', '--quiet', '-c', 'feature']);
+    await commitHtml({ dir: app, html: BASELINE, message: 'docs only' });
+
+    expect(await run(app)).toBe(EXIT.ok);
+    expect(await report(app)).toContain('0 broken, 0 changed, 0 approved, 1 unchanged');
+  });
+
+  it('names the report heading and the status check with --name', async ({ tempDir }) => {
+    await onBranch(tempDir, { html: RESTYLED });
+    const statuses: Record<string, string>[] = [];
+    server.use(
+      http.post(`${API}/repos/acme/web/statuses/abc123`, async ({ request }) => {
+        statuses.push((await request.json()) as Record<string, string>);
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const env = {
+      GITHUB_TOKEN: 'tok',
+      GITHUB_REPOSITORY: 'acme/web',
+      GITHUB_API_URL: API,
+      GITHUB_SHA: 'abc123',
+    };
+
+    await run(tempDir, { name: 'web', status: true, env });
+
+    expect(await report(tempDir)).toMatch(/^## blinkplate: web\n/);
+    expect(statuses).toMatchObject([{ context: 'blinkplate/web' }]);
   });
 
   describe('with --status', () => {

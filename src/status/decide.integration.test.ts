@@ -76,6 +76,16 @@ const ticked = (...labels: string[]) =>
   );
 
 describe('decideCommand', () => {
+  it('sets the named context for a comment from a named run', async ({ tempDir }) => {
+    const body = `report\n${renderState({ ...state, name: 'web' })}`
+      .replace('- [ ] Approve home\n', '- [x] Approve home\n')
+      .replace('- [ ] Approve pricing\n', '- [x] Approve pricing\n');
+
+    const { statuses } = await run(tempDir, { body });
+
+    expect(statuses).toMatchObject([{ body: { state: 'success', context: 'blinkplate/web' } }]);
+  });
+
   it('does nothing and says so when the comment has no blinkplate state', async ({ tempDir }) => {
     const { code, statuses, lines } = await run(tempDir, { body: 'lgtm' });
 

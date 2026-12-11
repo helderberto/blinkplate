@@ -1,4 +1,7 @@
-import { MARKER, renderCommentBody } from './body';
+import { renderCommentBody } from './body';
+import { markerFor } from '@/shared/name';
+
+const MARKER = markerFor(undefined);
 
 describe('renderCommentBody', () => {
   it('starts with the hidden marker followed by the report', () => {
@@ -22,5 +25,11 @@ describe('renderCommentBody', () => {
         state: '- [ ] Approve home\n',
       }),
     ).toBe(`${MARKER}\n## blinkplate\n\n- [ ] Approve home\n`);
+  });
+
+  it('starts with the named marker for a named run', () => {
+    expect(renderCommentBody({ markdown: 'x', token: 'tok', name: 'web' })).toBe(
+      '<!-- blinkplate:web -->\nx',
+    );
   });
 });

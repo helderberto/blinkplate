@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `--name <name>` for `run`, `comment` and `review`, for several apps in one repository. The commit status becomes `blinkplate/<name>`, the pull request comment gets its own marker and heading, and `review --name <name>` downloads the `blinkplate-report-<name>` artifact. See [Monorepos](docs/ci/github-actions.md#monorepos).
+
 ### Fixed
 
+- `run` from a subfolder of the repository, such as `apps/web` in a monorepo, now runs the baseline in the same subfolder. Before, the baseline set up, built and started the app from the repository root.
 - `run` fails with exit code 2 when something already answers at `url` before `start` runs, instead of capturing a leftover server.
 
 ## [0.10.0] - 2026-12-11

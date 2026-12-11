@@ -1,15 +1,16 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { MARKER } from './body';
 import { upsertComment } from './github';
 import type { Target } from './target';
 import { SetupError } from '@/shared/errors';
+import { markerFor } from '@/shared/name';
 
 const API = 'https://api.example.test';
 const target: Target = { token: 'ghp_secret', owner: 'acme', repo: 'web', pr: 7, apiUrl: API };
 const LIST = `${API}/repos/acme/web/issues/7/comments`;
-const body = `${MARKER}\nhello`;
+const marker = markerFor(undefined);
+const body = `${marker}\nhello`;
 
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -32,7 +33,7 @@ describe('upsertComment', () => {
       }),
     );
 
-    await upsertComment({ target, body });
+    await upsertComment({ target, body, marker });
 
     expect(created).toEqual([{ body }]);
     expect(auth).toEqual(['Bearer ghp_secret']);
@@ -46,7 +47,7 @@ describe('upsertComment', () => {
       ),
     );
 
-    expect(await upsertComment({ target, body })).toEqual({
+    expect(await upsertComment({ target, body, marker })).toEqual({
       id: 99,
       url: 'https://github.test/c/99',
     });
@@ -58,7 +59,7 @@ describe('upsertComment', () => {
       http.get(LIST, () =>
         HttpResponse.json([
           { id: 5, body: 'x' },
-          { id: 6, body: `${MARKER}\nold` },
+          { id: 6, body: `${marker}\nold` },
         ]),
       ),
       http.patch(`${API}/repos/acme/web/issues/comments/6`, async ({ request }) => {
@@ -67,7 +68,7 @@ describe('upsertComment', () => {
       }),
     );
 
-    await upsertComment({ target, body });
+    await upsertComment({ target, body, marker });
 
     expect(patched).toEqual([{ body }]);
   });
@@ -82,7 +83,7 @@ describe('upsertComment', () => {
         expect(url.searchParams.get('per_page')).toBe('100');
         return url.searchParams.get('page') === '1'
           ? HttpResponse.json(comments(100, 1))
-          : HttpResponse.json([{ id: 500, body: `${MARKER}\nold` }]);
+          : HttpResponse.json([{ id: 500, body: `${marker}\nold` }]);
       }),
       http.patch(`${API}/repos/acme/web/issues/comments/500`, () => {
         patched.push('500');
@@ -90,7 +91,7 @@ describe('upsertComment', () => {
       }),
     );
 
-    await upsertComment({ target, body });
+    await upsertComment({ target, body, marker });
 
     expect(pages).toEqual(['1', '2']);
     expect(patched).toEqual(['500']);
@@ -101,7 +102,7 @@ describe('upsertComment', () => {
       http.get(LIST, () => HttpResponse.json({ message: 'Bad credentials' }, { status: 401 })),
     );
 
-    const failure = await upsertComment({ target, body }).catch((error: unknown) => error);
+    const failure = await upsertComment({ target, body, marker }).catch((error: unknown) => error);
 
     expect(failure).toBeInstanceOf(SetupError);
     expect((failure as Error).message).toContain('401');
@@ -114,6 +115,6 @@ describe('upsertComment', () => {
       http.post(LIST, () => HttpResponse.json({}, { status: 403 })),
     );
 
-    await expect(upsertComment({ target, body })).rejects.toThrow(/403/);
+    await expect(upsertComment({ target, body, marker })).rejects.toThrow(/403/);
   });
 });
