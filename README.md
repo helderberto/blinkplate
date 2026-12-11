@@ -119,7 +119,12 @@ See [AI factories](./docs/ai-factories.md).
 
 - [Configuration](./docs/configuration.md): every field of `blinkplate.config.json`
 - [Approvals](./docs/approvals.md): rules, trailers and labels
-- [CI](./docs/ci.md): GitHub Actions, other CI, and running locally
+- [CI](./docs/ci.md): the contract every CI follows, approval per CI, and running locally
+  - [GitHub Actions](./docs/ci/github-actions.md)
+  - [GitLab CI](./docs/ci/gitlab.md)
+  - [Buildkite](./docs/ci/buildkite.md)
+  - [Self-hosted](./docs/ci/self-hosted.md)
+  - [Other CI](./docs/ci/others.md): CircleCI, Jenkins, Bitbucket Pipelines, Azure Pipelines
 - [Hosting](./docs/hosting.md): host the report and comment on the pull request
 - [AI factories](./docs/ai-factories.md): sandwright, other agents, Playwright MCP
 - [Releasing](./docs/releasing.md): versions, changelog and npm

@@ -32,7 +32,7 @@ Two ways approve changes on the branch, every page or only the ones you name:
   Blinkplate-Approved: pricing
   ```
 
-- **An environment variable.** `BLINKPLATE_APPROVED=pricing`. In GitHub Actions, set it from a pull request label: see [CI](./ci.md).
+- **An environment variable.** `BLINKPLATE_APPROVED=pricing`. Set it from a pull request label or another reviewer action: see [CI](./ci.md#approval-in-each-ci).
 
 The value is `yes` or `all` (the variable also takes `1`) to approve every changed page, or a comma-separated list of page names, such as `home, pricing`, to approve those pages at every viewport. Several trailers, and the variable, add up.
 

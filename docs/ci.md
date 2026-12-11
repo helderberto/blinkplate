@@ -1,6 +1,76 @@
 # CI
 
-blinkplate needs three things from CI: the git history back to the base branch, a Chromium that Playwright can run, and a place to keep the report.
+Every CI runs blinkplate the same way: get the history back to the base branch, install the tools, run, and keep the report. Pick your CI in the table below for a ready config.
+
+| CI | Guide | Approve with |
+|---|---|---|
+| GitHub Actions | [GitHub Actions](./ci/github-actions.md) | pull request label, or trailer |
+| GitLab CI | [GitLab](./ci/gitlab.md) | merge request label, or trailer |
+| Buildkite | [Buildkite](./ci/buildkite.md) | pull request label, a `block` step, or trailer |
+| Self-hosted runner, Linux or macOS machine, Docker host | [Self-hosted](./ci/self-hosted.md) | same as the CI that drives it |
+| CircleCI, Jenkins, Bitbucket Pipelines, Azure Pipelines | [Other CI](./ci/others.md) | trailer, or a variable you set |
+
+## The contract
+
+Each guide is this contract in that CI's syntax:
+
+1. **Get the history.** Fetch the full git history, or at least the base branch. blinkplate finds the merge-base of `--base` and `HEAD`, so a shallow clone without the base branch fails with exit code 2.
+2. **Install dependencies.** Install your project and blinkplate with the lockfile.
+3. **Get Chromium.** Run `playwright install --with-deps chromium`, or use the pinned image `mcr.microsoft.com/playwright:v1.65.2-noble`. The image tag must match the Playwright version blinkplate installs (`1.65.2`): check with `pnpm exec playwright --version`.
+4. **Run.** `blinkplate run --base <base ref>`, such as `origin/main`.
+5. **Keep the report.** Upload `blinkplate-report/` as an artifact on every run, pass or fail.
+6. **Block the merge.** Make the job a required check, or the merge button ignores a red run.
+
+```mermaid
+flowchart LR
+  fetch[fetch base branch] --> install[install deps and Chromium]
+  install --> run["blinkplate run --base origin/main"]
+  run --> report[blinkplate-report/]
+  report --> artifact[CI artifact]
+  run -- "exit 1 or 2" --> block[required check blocks merge]
+```
+
+| Exit code | Meaning |
+|---|---|
+| 0 | no change, or every change approved |
+| 1 | a page is broken, or a change is not approved |
+| 2 | setup error, such as a bad config, a missing base ref or an app that never started |
+
+## Read the report
+
+The report is a static folder: open `blinkplate-report/index.html` for the side-by-side comparison, or `report.md` for the table. Get it either way:
+
+- **From CI.** Download the `blinkplate-report` artifact. Some CIs also show `report.md` in the run page or on the pull request.
+- **Locally.** Run `blinkplate run --base main`, then `blinkplate open`.
+
+```bash
+pnpm blinkplate run --base main
+pnpm blinkplate open
+```
+
+Locally, both sides render on your machine, so the comparison is as stable as in CI. Your screenshots can differ from CI's, but blinkplate never compares a screenshot from one machine with one from another.
+
+To link the pull request comment to a hosted copy, pass `--report-url`: see [Hosting](./hosting.md).
+
+## Approval in each CI
+
+An intended change fails until someone approves it. Every CI can use the commit trailer, which needs no setup: `Blinkplate-Approved: yes` or `Blinkplate-Approved: home, pricing`.
+
+The trailer takes the same values as `BLINKPLATE_APPROVED`: see [Approvals](./approvals.md).
+
+To approve without a commit, set `BLINKPLATE_APPROVED` from something a reviewer controls:
+
+| CI | Source | Variable or step |
+|---|---|---|
+| GitHub Actions | pull request label | `github.event.pull_request.labels.*.name` |
+| GitLab CI | merge request label | `CI_MERGE_REQUEST_LABELS` |
+| Buildkite | pull request label | `BUILDKITE_PULL_REQUEST_LABELS`, or a `block` step |
+| CircleCI | a pipeline parameter | `<< pipeline.parameters.approved >>` |
+| Jenkins | a build parameter | `params.BLINKPLATE_APPROVED` |
+| Bitbucket Pipelines | commit trailer | no label variable |
+| Azure Pipelines | commit trailer | no label variable |
+
+Use `--no-manual` where the author of a commit mustn't approve it, such as a [coding agent](./ai-factories.md). The trailer and `BLINKPLATE_APPROVED` are then ignored.
 
 ## Set up with init
 
@@ -19,133 +89,4 @@ blinkplate init [--ci github|buildkite|none] [--force]
 | `.github/workflows/blinkplate.yml` | `--ci github` (default) |
 | `.buildkite/blinkplate.yml` | `--ci buildkite` |
 
-It then prints the next steps: install blinkplate and Chromium, add pages, create the `blinkplate-approved` label, and make the job a required check. The sections below show what the files contain.
-
-## GitHub Actions
-
-Add `.github/workflows/blinkplate.yml`:
-
-```yaml
-name: blinkplate
-
-on:
-  pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
-
-permissions:
-  contents: read
-  pull-requests: write
-
-jobs:
-  blinkplate:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .tool-versions
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm blinkplate run --base "origin/$GITHUB_BASE_REF"
-        env:
-          BLINKPLATE_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'blinkplate-approved') && '1' || '' }}
-      - if: always()
-        run: cat blinkplate-report/report.md >> "$GITHUB_STEP_SUMMARY"
-      - if: always()
-        run: pnpm blinkplate comment
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: blinkplate-report
-          path: blinkplate-report
-```
-
-Then:
-
-1. Create the label once: `gh label create blinkplate-approved --description "Visual changes reviewed"`.
-2. Make the `blinkplate` job a required status check in the branch protection of `main`. Without that, a red check doesn't block the merge.
-
-`fetch-depth: 0` gives the job the history it needs to find the merge-base. Adding or removing the label re-runs the job, which then passes or fails with the new approval.
-
-`blinkplate comment` posts `report.md` on the pull request and updates the same comment on the next push. It needs `pull-requests: write`, and `GITHUB_TOKEN` from the workflow. On pull requests from forks the token is read-only, so the step fails with a clear error: keep it out of fork workflows, or use the job summary.
-
-When you host the report, pass its address so the comment links to it:
-
-```yaml
-      - run: pnpm blinkplate run --base "origin/$GITHUB_BASE_REF" --report-url "https://example.github.io/web/pr-${{ github.event.pull_request.number }}/"
-```
-
-See [Hosting](./hosting.md) for where to put the folder.
-
-### Comment as a bot
-
-The comment comes from whoever owns the token. With `github.token` it shows as `github-actions[bot]`. For a `blinkplate[bot]` name, create a GitHub App with the `Pull requests: write` permission, install it on the repo, and store its ID and private key as secrets:
-
-```yaml
-      - id: app
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ vars.BLINKPLATE_APP_ID }}
-          private-key: ${{ secrets.BLINKPLATE_APP_KEY }}
-      - run: pnpm blinkplate run --base "origin/$GITHUB_BASE_REF" --comment
-        env:
-          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
-```
-
-`run --comment` posts the comment after the comparison, and only when `GITHUB_TOKEN` or `GH_TOKEN` is set. Without a token it skips with a note, and a failed post never changes the exit code.
-
-To review a change, open the run's summary for the table, and download the `blinkplate-report` artifact for the side-by-side comparison.
-
-## Other CI
-
-Any CI works the same way: fetch the base branch, install Chromium, run, keep the folder.
-
-Buildkite:
-
-```yaml
-steps:
-  - label: blinkplate
-    command:
-      - pnpm install --frozen-lockfile
-      - pnpm exec playwright install --with-deps chromium
-      - git fetch origin "$BUILDKITE_PULL_REQUEST_BASE_BRANCH"
-      - pnpm blinkplate run --base "origin/$BUILDKITE_PULL_REQUEST_BASE_BRANCH" --comment
-    artifact_paths: blinkplate-report/**/*
-```
-
-To get the comment, set `GITHUB_TOKEN` as a Buildkite secret: a fine-grained token or a GitHub App token with `Pull requests: write`. blinkplate reads the repo from `BUILDKITE_REPO` and the pull request from `BUILDKITE_PULL_REQUEST`.
-
-GitLab CI:
-
-```yaml
-blinkplate:
-  image: mcr.microsoft.com/playwright:v1.65.2-noble
-  script:
-    - corepack enable && pnpm install --frozen-lockfile
-    - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
-    - pnpm blinkplate run --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
-  artifacts:
-    when: always
-    paths: [blinkplate-report/]
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-```
-
-Set `BLINKPLATE_APPROVED=1` from whatever your CI offers for a reviewer's sign-off, or rely on commit trailers.
-
-## Locally
-
-```bash
-pnpm blinkplate run --base main
-pnpm blinkplate open
-```
-
-Both sides render on your machine, so the comparison is as stable as in CI. Your screenshots can differ from CI's, but blinkplate never compares a screenshot from one machine with one from another.
+It then prints the next steps: install blinkplate and Chromium, add pages, create the `blinkplate-approved` label, and make the job a required check. For any other CI, use `--ci none` and copy a config from its guide.

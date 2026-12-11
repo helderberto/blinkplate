@@ -13,7 +13,7 @@ flowchart LR
 
 Pass `--report-url` with the address the folder will have. `report.md` then links to `index.html` and to each changed or broken page's images (`<url>/head/<page>--<viewport>.png`, and the diff). Without it, `report.md` names the local file.
 
-`blinkplate comment` posts `report.md` on the pull request as one sticky comment, and updates that same comment on each push. See [CI](./ci.md).
+`blinkplate comment` posts `report.md` on the pull request as one sticky comment, and updates that same comment on each push. See [GitHub Actions](./ci/github-actions.md).
 
 ## GitHub Pages
 
@@ -42,7 +42,7 @@ steps:
       git -C pages push "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
 ```
 
-Use `actions/checkout` with `persist-credentials: false` as in [CI](./ci.md): the push above passes the token only for that command. Delete `pr-<n>/` when the pull request closes if you want the branch to stay small.
+Use `actions/checkout` with `persist-credentials: false` as in [GitHub Actions](./ci/github-actions.md): the push above passes the token only for that command. Delete `pr-<n>/` when the pull request closes if you want the branch to stay small.
 
 ## Any static host or bucket
 
