@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- With `--report-url`, the pull request comment shows the baseline, the new version and the diff of each changed or broken page as images, so you can see a change before you approve it.
+- Without `--report-url`, the comment links the CI run (GitHub Actions or Buildkite) to download the report, instead of naming a local folder.
+
 ## [0.7.0] - 2026-12-11
 
 ### Added

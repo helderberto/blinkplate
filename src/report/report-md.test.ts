@@ -60,4 +60,25 @@ describe('renderMarkdown', () => {
     expect(md).toContain('Open `index.html` in the report folder');
     expect(md).not.toContain('](');
   });
+
+  it('shows the baseline, new and diff images of each change when given a report url', () => {
+    const md = renderMarkdown(results, { reportUrl: 'https://example.com/pr-1/' });
+
+    expect(md).toContain('<details open><summary>pricing · desktop · changed</summary>');
+    expect(md).toContain(
+      '| <img src="https://example.com/pr-1/base/home--desktop.png" width="300"> | <img src="https://example.com/pr-1/head/home--desktop.png" width="300"> | <img src="https://example.com/pr-1/diff/pricing.png" width="300"> |',
+    );
+    expect(md).toContain('<details open><summary>cart · desktop · broken</summary>');
+    expect(md).not.toContain('<summary>legal');
+  });
+
+  it('links the run artifacts when the report is not hosted', () => {
+    const md = renderMarkdown(results, {
+      runUrl: 'https://github.com/acme/web/actions/runs/7#artifacts',
+    });
+
+    expect(md).toContain(
+      '[Download the report](https://github.com/acme/web/actions/runs/7#artifacts) from the run, then open `index.html` to compare the baseline with the new version.',
+    );
+  });
 });

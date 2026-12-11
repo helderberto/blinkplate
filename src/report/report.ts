@@ -10,12 +10,13 @@ interface ReportOptions {
   readonly results: readonly Result[];
   readonly trailer: string;
   readonly reportUrl?: string | undefined;
+  readonly runUrl?: string | undefined;
   readonly commentUrl?: string | undefined;
 }
 
 export const writeReport = async (options: ReportOptions): Promise<void> => {
-  const { outDir, results, trailer, reportUrl, commentUrl } = options;
+  const { outDir, results, trailer, reportUrl, runUrl, commentUrl } = options;
   await writeFile(join(outDir, 'index.html'), renderHtml(results, { trailer, commentUrl }));
-  await writeFile(join(outDir, 'report.md'), renderMarkdown(results, { reportUrl }));
+  await writeFile(join(outDir, 'report.md'), renderMarkdown(results, { reportUrl, runUrl }));
   await writeFile(join(outDir, 'result.json'), `${JSON.stringify(results, null, 2)}\n`);
 };

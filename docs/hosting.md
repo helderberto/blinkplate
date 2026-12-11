@@ -11,7 +11,7 @@ flowchart LR
   pr -->|links to| host
 ```
 
-Pass `--report-url` with the address the folder will have. `report.md` then links to `index.html` and to each changed or broken page's images (`<url>/head/<page>--<viewport>.png`, and the diff). Without it, `report.md` names the local file.
+Pass `--report-url` with the address the folder will have. `report.md` then links to `index.html`, and shows the baseline, the new version and the diff of each changed or broken page as images, so the pull request comment shows what changed. Without it, `report.md` links the CI run to download the report, or names the local folder outside CI.
 
 `blinkplate comment` posts `report.md` on the pull request as one sticky comment, and updates that same comment on each push. See [GitHub Actions](./ci/github-actions.md).
 
