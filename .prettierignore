@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+dist/
+coverage/
+blinkplate-report/
+.sandwright/worktrees/
+.claude/
+# Docs are edited by hand and revised with /hb:revise; Prettier would pad every table.
+*.md

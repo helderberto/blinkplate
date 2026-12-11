@@ -1,0 +1,82 @@
+import { createRequire } from 'node:module';
+import { parseArgs } from 'node:util';
+
+import { serveReport } from '@/report/open';
+import { runCommand } from '@/run/run';
+import { EXIT, USAGE, type ExitCode } from '@/shared/constants';
+
+interface Writer {
+  write: (chunk: string) => boolean;
+}
+
+export interface Io {
+  readonly stdout: Writer;
+  readonly stderr: Writer;
+  readonly cwd: () => string;
+  readonly env: NodeJS.ProcessEnv;
+}
+
+class UsageError extends Error {}
+
+// src/cli.ts and the bundled dist/main.js both sit one folder below package.json.
+const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
+
+const OPTIONS = {
+  base: { type: 'string' },
+  config: { type: 'string', default: 'blinkplate.config.json' },
+  out: { type: 'string', default: 'blinkplate-report' },
+  manual: { type: 'boolean', default: true },
+  port: { type: 'string', default: '4173' },
+  help: { type: 'boolean', short: 'h' },
+  version: { type: 'boolean', short: 'v' },
+} as const;
+
+const parse = (argv: readonly string[]) => {
+  try {
+    return parseArgs({
+      args: [...argv],
+      options: OPTIONS,
+      allowPositionals: true,
+      allowNegative: true,
+    });
+  } catch (error) {
+    throw new UsageError((error as Error).message);
+  }
+};
+
+const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
+  const { values, positionals } = parse(argv);
+  const [command] = positionals;
+  if (values.version === true) {
+    io.stdout.write(`${version}\n`);
+    return EXIT.ok;
+  }
+  if (command === undefined || values.help === true) {
+    io.stdout.write(USAGE);
+    return EXIT.ok;
+  }
+  if (command === 'run') {
+    if (values.base === undefined) {
+      throw new UsageError('run needs --base <ref>, such as --base origin/main');
+    }
+    const log = (line: string) => io.stdout.write(line);
+    return runCommand({ ...values, base: values.base, cwd: io.cwd(), env: io.env, log });
+  }
+  if (command === 'open') {
+    await serveReport({ dir: `${io.cwd()}/${values.out}`, port: Number(values.port) });
+    io.stdout.write(`Report: http://127.0.0.1:${values.port}/ (Ctrl+C to stop)\n`);
+    return EXIT.ok;
+  }
+  throw new UsageError(`Unknown command: ${command}`);
+};
+
+export const runCli = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
+  try {
+    return await dispatch(argv, io);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const usage = error instanceof UsageError ? `\n${USAGE}` : '';
+    io.stderr.write(`blinkplate: ${message}\n${usage}`);
+    return EXIT.error;
+  }
+};

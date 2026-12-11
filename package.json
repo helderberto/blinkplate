@@ -1,0 +1,78 @@
+{
+  "name": "blinkplate",
+  "version": "0.0.0",
+  "description": "Compare the baseline with the new version of your UI in CI. Nothing broken gets merged.",
+  "keywords": [
+    "visual-regression",
+    "screenshot",
+    "playwright",
+    "ci",
+    "guardrails"
+  ],
+  "homepage": "https://github.com/helderberto/blinkplate#readme",
+  "bugs": {
+    "url": "https://github.com/helderberto/blinkplate/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/helderberto/blinkplate.git"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Helder Berto",
+    "url": "https://github.com/helderberto"
+  },
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "prettier": "@helderberto/prettier-config",
+  "bin": {
+    "blinkplate": "./dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "prepare": "lefthook install",
+    "build": "tsdown",
+    "test": "vitest run",
+    "test:changed": "vitest run --changed origin/main",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "lint:staged": "eslint --no-warn-ignored",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "format:staged": "prettier --write --ignore-unknown",
+    "release": "release",
+    "browsers:install": "playwright install --with-deps chromium",
+    "prepack": "pnpm build"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "@helderberto/eslint-config": "0.6.1",
+    "@helderberto/lefthook-config": "0.1.1",
+    "@helderberto/prettier-config": "0.1.1",
+    "@helderberto/release": "0.1.2",
+    "@helderberto/tsconfig": "0.2.0",
+    "@helderberto/vitest-config": "0.2.0",
+    "@types/node": "26.6.11",
+    "@types/pngjs": "6.0.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "lefthook": "2.2.4",
+    "prettier": "3.10.2",
+    "tsdown": "0.23.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "pixelmatch": "8.0.0",
+    "playwright": "1.65.2",
+    "pngjs": "7.0.0",
+    "zod": "4.6.7"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

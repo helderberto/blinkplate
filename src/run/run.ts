@@ -1,0 +1,52 @@
+import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, relative, resolve } from 'node:path';
+
+import { compareSides } from '@/compare/compare';
+import { loadConfig } from '@/config/config';
+import type { ExitCode } from '@/shared/constants';
+import { exitCodeFor } from '@/compare/decide';
+import { addWorktree, hasTrailer, mergeBase, removeWorktree } from '@/git/git';
+import { writeReport } from '@/report/report';
+import { renderMarkdown } from '@/report/report-md';
+import { captureSide } from '@/capture/side';
+import { SIDE } from '@/shared/types';
+
+export interface RunOptions {
+  readonly cwd: string;
+  readonly base: string;
+  readonly config: string;
+  readonly out: string;
+  readonly manual: boolean;
+  readonly env: NodeJS.ProcessEnv;
+  readonly log: (line: string) => boolean;
+}
+
+export const APPROVED_ENV = 'BLINKPLATE_APPROVED';
+
+const approvedByHand = (options: RunOptions & { sha: string; trailer: string }) =>
+  options.manual &&
+  (options.env[APPROVED_ENV] === '1' ||
+    hasTrailer({ cwd: options.cwd, range: `${options.sha}..HEAD`, key: options.trailer }));
+
+export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
+  const config = await loadConfig(resolve(options.cwd, options.config));
+  const outDir = resolve(options.cwd, options.out);
+  await rm(outDir, { recursive: true, force: true });
+  await mkdir(outDir, { recursive: true });
+  const sha = mergeBase({ cwd: options.cwd, base: options.base });
+  const worktree = await mkdtemp(join(await realpath(tmpdir()), 'blinkplate-base-'));
+  addWorktree({ cwd: options.cwd, dir: worktree, sha });
+  try {
+    options.log(`Baseline: ${options.base} at ${sha.slice(0, 7)}\n`);
+    const base = await captureSide({ side: SIDE.base, dir: worktree, config, outDir });
+    const head = await captureSide({ side: SIDE.head, dir: options.cwd, config, outDir });
+    const manual = approvedByHand({ ...options, sha, trailer: config.approve.trailer });
+    const results = await compareSides({ outDir, base, head, config, manual });
+    await writeReport(outDir, results);
+    options.log(`\n${renderMarkdown(results)}\nReport: ${relative(options.cwd, outDir)}/\n`);
+    return exitCodeFor(results);
+  } finally {
+    removeWorktree({ cwd: options.cwd, dir: worktree });
+  }
+};

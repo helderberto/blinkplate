@@ -1,0 +1,29 @@
+export const EXIT = {
+  ok: 0,
+  changed: 1,
+  error: 2,
+} as const;
+
+export type ExitCode = (typeof EXIT)[keyof typeof EXIT];
+
+export const USAGE = `Usage: blinkplate <command> [options]
+
+Commands:
+  run      Capture the baseline and the new version, then compare them
+  open     Serve the last report
+
+Options for run:
+  --base <ref>       Branch or commit to compare against, such as origin/main (required)
+  --config <file>    Config file (default: blinkplate.config.json)
+  --out <dir>        Report folder (default: blinkplate-report)
+  --no-manual        Ignore manual approval: the commit trailer and BLINKPLATE_APPROVED
+
+Options for open:
+  --out <dir>        Report folder (default: blinkplate-report)
+  --port <port>      Port to serve on (default: 4173)
+
+Exit codes:
+  0  no change, or every change approved
+  1  a page is broken, or a change is not approved
+  2  setup error
+`;
