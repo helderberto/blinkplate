@@ -125,4 +125,4 @@ pnpm test
 
 ## License
 
-MIT
+[MIT License](./LICENSE) © [Helder Berto](https://github.com/helderberto)
