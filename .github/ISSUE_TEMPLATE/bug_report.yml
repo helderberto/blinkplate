@@ -1,0 +1,65 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or evidence
+      description: Paste the `blinkplate run` output and `blinkplate-report/report.md`, and attach the screenshots or `logs/` files involved. Redact secrets and personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: blinkplate.config.json
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: blinkplate version
+      description: Output of `blinkplate --version`
+    validations:
+      required: true
+  - type: dropdown
+    id: runs-in
+    attributes:
+      label: Where it runs
+      options:
+        - GitHub Actions
+        - Buildkite
+        - GitLab CI
+        - sandwright
+        - Locally
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Ubuntu 24.04, Node 26.15, Playwright 1.65.2
+    validations:
+      required: true
