@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { SetupError } from '@/shared/errors';
@@ -7,6 +7,34 @@ import { addWorktree, hasTrailer, mergeBase, removeWorktree } from './git';
 import { commitHtml, createSite, git, it, page } from '@/test-support';
 
 describe('git', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('works on the repo at cwd even when a git hook set GIT_DIR to another repo', async ({
+    tempDir,
+  }) => {
+    const hookRepo = join(tempDir, 'hook-repo');
+    const site = join(tempDir, 'site');
+    await mkdir(hookRepo);
+    await mkdir(site);
+    git(hookRepo, ['init', '--quiet', '--initial-branch=main']);
+    git(hookRepo, ['commit', '--quiet', '--allow-empty', '-m', 'hook repo']);
+    const hookHead = git(hookRepo, ['rev-parse', 'HEAD']);
+    vi.stubEnv('GIT_DIR', join(hookRepo, '.git'));
+    vi.stubEnv('GIT_WORK_TREE', hookRepo);
+
+    await createSite({ dir: site, html: page('base') });
+    const baseSha = git(site, ['rev-parse', 'HEAD']);
+    git(site, ['switch', '--quiet', '-c', 'feature']);
+    await commitHtml({ dir: site, html: page('new') });
+
+    expect(mergeBase({ cwd: site, base: 'main' })).toBe(baseSha);
+    vi.unstubAllEnvs();
+    expect(git(hookRepo, ['rev-parse', 'HEAD'])).toBe(hookHead);
+    expect(git(hookRepo, ['branch', '--list', 'feature'])).toBe('');
+  });
+
   it('finds the commit the branch started from', async ({ tempDir }) => {
     await createSite({ dir: tempDir, html: page('base') });
     const baseSha = git(tempDir, ['rev-parse', 'HEAD']);

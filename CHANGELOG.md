@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `blinkplate run` works from a git hook. Hooks set `GIT_DIR` to their own repo, and blinkplate now drops it before running git, setup, build and start, so they act on the right checkout.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

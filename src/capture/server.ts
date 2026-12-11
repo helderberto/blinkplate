@@ -3,6 +3,7 @@ import { closeSync, openSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { SetupError } from '@/shared/errors';
+import { withoutRepoEnv } from '@/git/env';
 
 interface ServerOptions {
   readonly command: string;
@@ -74,6 +75,7 @@ export const startServer = async (options: ServerOptions): Promise<RunningServer
     cwd: options.cwd,
     shell: true,
     detached: true,
+    env: withoutRepoEnv(process.env),
     stdio: ['ignore', log, log],
   });
   closeSync(log);

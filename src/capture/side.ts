@@ -8,6 +8,7 @@ import type { Config } from '@/config/config';
 import { SetupError } from '@/shared/errors';
 import { startServer } from './server';
 import type { Shot, Side } from '@/shared/types';
+import { withoutRepoEnv } from '@/git/env';
 
 interface SideOptions {
   readonly side: Side;
@@ -22,6 +23,7 @@ const runStep = (options: SideOptions & { label: string; command: string }) => {
   const result = spawnSync(options.command, {
     cwd: options.dir,
     shell: true,
+    env: withoutRepoEnv(process.env),
     stdio: ['ignore', log, log],
   });
   closeSync(log);
