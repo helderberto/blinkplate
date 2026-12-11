@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 import { commentCommand } from './comment';
-import { MARKER } from './body';
+import { markerFor } from '@/shared/name';
 import { writeStatusData } from '@/status/data';
 import { EXIT } from '@/shared/constants';
 import { it } from '@/test-support';
@@ -16,6 +16,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
+const MARKER = markerFor(undefined);
 const env = { GITHUB_TOKEN: 'tok', GITHUB_REPOSITORY: 'acme/web', GITHUB_API_URL: API };
 
 describe('commentCommand', () => {
@@ -79,5 +80,28 @@ describe('commentCommand', () => {
 
     expect(posted[0]?.body).toContain('- [ ] Approve home\n- [ ] Reject home');
     expect(posted[0]?.body).toContain('<!-- blinkplate:state {"sha":"abc"');
+  });
+
+  it('updates only the comment of its own name', async ({ tempDir }) => {
+    await mkdir(join(tempDir, 'blinkplate-report'));
+    await writeFile(join(tempDir, 'blinkplate-report', 'report.md'), '## blinkplate: web\n');
+    const patched: number[] = [];
+    server.use(
+      http.get(`${API}/repos/acme/web/issues/3/comments`, () =>
+        HttpResponse.json([
+          { id: 1, body: `${MARKER}\nold default` },
+          { id: 2, body: '<!-- blinkplate:admin -->\nold admin' },
+          { id: 3, body: '<!-- blinkplate:web -->\nold web' },
+        ]),
+      ),
+      http.patch(`${API}/repos/acme/web/issues/comments/:id`, ({ params }) => {
+        patched.push(Number(params['id']));
+        return HttpResponse.json({ id: Number(params['id']) });
+      }),
+    );
+
+    await commentCommand({ cwd: tempDir, out: 'blinkplate-report', pr: '3', name: 'web', env });
+
+    expect(patched).toEqual([3]);
   });
 });

@@ -60,6 +60,13 @@ describe('runCli', () => {
     expect(err.join('')).toContain('GITHUB_EVENT_PATH is not set');
   });
 
+  it('rejects a --name with characters outside letters, digits, - and _', async () => {
+    const { io, err } = capture();
+
+    expect(await runCli(['run', '--base', 'main', '--name', 'a b'], io)).toBe(EXIT.error);
+    expect(err.join('')).toContain('--name "a b"');
+  });
+
   it('asks for --base before running', async () => {
     const { io, err } = capture();
 

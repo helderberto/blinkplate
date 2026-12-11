@@ -68,13 +68,18 @@ const mockGitHub = () => {
 
 const publish = async (
   tempDir: string,
-  { results, comment = true }: { results: readonly Result[]; comment?: boolean },
+  {
+    results,
+    comment = true,
+    name,
+  }: { results: readonly Result[]; comment?: boolean; name?: string },
 ) =>
   publishStatus({
     cwd: tempDir,
     out: 'blinkplate-report',
     results,
     pr: undefined,
+    name,
     comment,
     reportUrl: 'https://reports.test/pr-3',
     trailer: 'Blinkplate-Approved',
@@ -109,6 +114,20 @@ describe('publishStatus', () => {
       sha: 'head1',
       pages: ['home', 'about'],
       target: { owner: 'acme', repo: 'web', pr: 3, commentId: 8, apiUrl: API },
+    });
+  });
+
+  it('names the check, the comment state and status.json for a named run', async ({ tempDir }) => {
+    const outDir = await setup(tempDir);
+    const { comments, statuses } = mockGitHub();
+
+    await publish(tempDir, { results: [result('home', STATE.changed)], name: 'web' });
+
+    expect(statuses[0]?.body).toMatchObject({ context: 'blinkplate/web' });
+    expect(comments[0]?.body.startsWith('<!-- blinkplate:web -->')).toBe(true);
+    expect(comments[0]?.body).toContain('"name":"web"');
+    expect(JSON.parse(await readFile(join(outDir, 'status.json'), 'utf8'))).toMatchObject({
+      name: 'web',
     });
   });
 

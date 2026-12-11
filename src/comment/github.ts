@@ -1,4 +1,3 @@
-import { MARKER } from './body';
 import type { Target } from './target';
 import { SetupError } from '@/shared/errors';
 
@@ -10,6 +9,7 @@ interface Comment {
 interface UpsertOptions {
   readonly target: Target;
   readonly body: string;
+  readonly marker: string;
 }
 
 export interface PostedComment {
@@ -48,17 +48,27 @@ export const request = async <T>({ target, method, path, payload }: RequestOptio
 
 const issuePath = ({ owner, repo, pr }: Target) => `/repos/${owner}/${repo}/issues/${pr}/comments`;
 
-const findMarked = async (target: Target, page = 1): Promise<Comment | undefined> => {
+interface FindOptions {
+  readonly target: Target;
+  readonly marker: string;
+  readonly page?: number;
+}
+
+const findMarked = async ({
+  target,
+  marker,
+  page = 1,
+}: FindOptions): Promise<Comment | undefined> => {
   const comments = await request<readonly Comment[]>({
     target,
     method: 'GET',
     path: `${issuePath(target)}?per_page=${PER_PAGE}&page=${page}`,
   });
-  const marked = comments.find((comment) => comment.body.includes(MARKER));
+  const marked = comments.find((comment) => comment.body.includes(marker));
   if (marked !== undefined || comments.length < PER_PAGE) {
     return marked;
   }
-  return findMarked(target, page + 1);
+  return findMarked({ target, marker, page: page + 1 });
 };
 
 interface Written {
@@ -66,8 +76,12 @@ interface Written {
   readonly html_url: string;
 }
 
-export const upsertComment = async ({ target, body }: UpsertOptions): Promise<PostedComment> => {
-  const existing = await findMarked(target);
+export const upsertComment = async ({
+  target,
+  body,
+  marker,
+}: UpsertOptions): Promise<PostedComment> => {
+  const existing = await findMarked({ target, marker });
   const written = await request<Written>(
     existing === undefined
       ? { target, method: 'POST', path: issuePath(target), payload: { body } }

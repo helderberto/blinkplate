@@ -18,12 +18,17 @@ const isLabel = (line: string, label: string) =>
 const strings = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-export const renderState = ({ sha, pages, broken }: CommentState): string => {
+export const renderState = ({ sha, pages, broken, name }: CommentState): string => {
   const checklist = pages.flatMap((page) => [
     `- [ ] ${box('Approve', page)}`,
     `- [ ] ${box('Reject', page)}`,
   ]);
-  const json = JSON.stringify({ sha, pages, broken }).replaceAll('>', '\\u003e');
+  const json = JSON.stringify({
+    sha,
+    pages,
+    broken,
+    ...(name === undefined ? {} : { name }),
+  }).replaceAll('>', '\\u003e');
   const heading =
     pages.length === 0
       ? []
@@ -42,9 +47,9 @@ export const parseState = (body: string): CommentState | null => {
     return null;
   }
   try {
-    const { sha, pages, broken = [] } = JSON.parse(json) as Record<string, unknown>;
+    const { sha, pages, broken = [], name } = JSON.parse(json) as Record<string, unknown>;
     return typeof sha === 'string' && strings(pages) && strings(broken)
-      ? { sha, pages, broken }
+      ? { sha, pages, broken, ...(typeof name === 'string' ? { name } : {}) }
       : null;
   } catch {
     return null;

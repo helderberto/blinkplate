@@ -116,3 +116,5 @@ A page is captured after its `load` event, then its `waitFor` selector. blinkpla
 | `logs/` | Output of `setup`, `build` and `start` for each side |
 
 Add the folder to `.gitignore`.
+
+In a repository with several apps, `--name <name>` names the check `blinkplate/<name>` and gives the app its own pull request comment. See [Monorepos](./ci/github-actions.md#monorepos).

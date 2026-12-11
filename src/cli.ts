@@ -10,6 +10,7 @@ import { serveReport } from '@/report/open';
 import { reviewReport } from '@/review/review';
 import { runCommand } from '@/run/run';
 import { EXIT, USAGE, type ExitCode } from '@/shared/constants';
+import { parseName } from '@/shared/name';
 import { decideCommand } from '@/status/decide';
 
 interface Writer {
@@ -38,7 +39,8 @@ const OPTIONS = {
   manual: { type: 'boolean', default: true },
   pr: { type: 'string' },
   port: { type: 'string', default: '4173' },
-  artifact: { type: 'string', default: 'blinkplate-report' },
+  artifact: { type: 'string' },
+  name: { type: 'string' },
   browser: { type: 'boolean', default: true },
   ci: { type: 'string', default: 'github' },
   force: { type: 'boolean', default: false },
@@ -64,6 +66,7 @@ const parse = (argv: readonly string[]) => {
 const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
   const { values, positionals } = parse(argv);
   const [command] = positionals;
+  const name = parseName(values.name);
   if (values.version === true) {
     io.stdout.write(`${version}\n`);
     return EXIT.ok;
@@ -80,18 +83,19 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
     const code = await runCommand({
       ...values,
       base: values.base,
+      name,
       reportUrl: values['report-url'],
       cwd: io.cwd(),
       env: io.env,
       log,
     });
     if (values.comment && !values.status) {
-      await autoComment({ cwd: io.cwd(), out: values.out, pr: values.pr, env: io.env, log });
+      await autoComment({ cwd: io.cwd(), out: values.out, pr: values.pr, name, env: io.env, log });
     }
     return code;
   }
   if (command === 'comment') {
-    return commentCommand({ cwd: io.cwd(), out: values.out, pr: values.pr, env: io.env });
+    return commentCommand({ cwd: io.cwd(), out: values.out, pr: values.pr, name, env: io.env });
   }
   if (command === 'decide') {
     return decideCommand({ env: io.env, log: (line) => io.stdout.write(line) });
@@ -119,6 +123,7 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
     await reviewReport({
       target,
       artifact: values.artifact,
+      name,
       port: Number(values.port),
       browser: values.browser,
       cwd: io.cwd(),

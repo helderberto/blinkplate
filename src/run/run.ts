@@ -7,7 +7,7 @@ import { compareSides } from '@/compare/compare';
 import { loadConfig } from '@/config/config';
 import type { ExitCode } from '@/shared/constants';
 import { exitCodeFor } from '@/compare/decide';
-import { addWorktree, mergeBase, removeWorktree, trailerValues } from '@/git/git';
+import { addWorktree, mergeBase, removeWorktree, repoRoot, trailerValues } from '@/git/git';
 import { writeReport } from '@/report/report';
 import { renderMarkdown } from '@/report/report-md';
 import { captureSide } from '@/capture/side';
@@ -26,6 +26,7 @@ export interface RunOptions {
   readonly reportUrl?: string | undefined;
   readonly status: boolean;
   readonly comment: boolean;
+  readonly name?: string | undefined;
   readonly pr?: string | undefined;
   readonly env: NodeJS.ProcessEnv;
   readonly log: (line: string) => boolean;
@@ -59,9 +60,10 @@ export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
   addWorktree({ cwd: options.cwd, dir: worktree, sha });
   try {
     options.log(`Baseline: ${options.base} at ${sha.slice(0, 7)}\n`);
+    const subfolder = relative(repoRoot(options.cwd), await realpath(options.cwd));
     const base = await captureSide({
       side: SIDE.base,
-      dir: worktree,
+      dir: join(worktree, subfolder),
       config,
       outDir,
       configDir,
@@ -80,7 +82,12 @@ export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
     const markdown = {
       reportUrl: options.reportUrl,
       runUrl: runUrlFrom(options.env),
-      review: reviewHintFrom({ env: options.env, pr: await currentPr(options) }),
+      review: reviewHintFrom({
+        env: options.env,
+        pr: await currentPr(options),
+        name: options.name,
+      }),
+      name: options.name,
     };
     await writeReport({ outDir, results, trailer: config.approve.trailer, ...markdown });
     options.log(

@@ -10,11 +10,13 @@ import type { Gh } from './types';
 import { DEFAULT_TRAILER } from '@/config/config';
 import { serveReport } from '@/report/open';
 import { SetupError } from '@/shared/errors';
+import { artifactFor } from '@/shared/name';
 import { readStatusData } from '@/status/data';
 
 interface ReviewOptions {
   readonly target: string;
-  readonly artifact: string;
+  readonly artifact?: string | undefined;
+  readonly name?: string | undefined;
   readonly port: number;
   readonly browser: boolean;
   readonly cwd: string;
@@ -23,12 +25,19 @@ interface ReviewOptions {
   readonly gh?: Gh;
 }
 
-const reportDir = async ({ target, artifact, cwd, env, gh }: ReviewOptions): Promise<string> => {
+const reportDir = async ({
+  target,
+  artifact,
+  name,
+  cwd,
+  env,
+  gh,
+}: ReviewOptions): Promise<string> => {
   const ref = parsePrUrl(target);
   if (ref === null) {
     return resolve(cwd, target);
   }
-  return fetchReport({ ref, name: artifact, gh: gh ?? ghRunner(env) });
+  return fetchReport({ ref, name: artifact ?? artifactFor(name), gh: gh ?? ghRunner(env) });
 };
 
 const decisionsLine = async (dir: string): Promise<string> => {

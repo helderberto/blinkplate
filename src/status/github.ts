@@ -1,6 +1,7 @@
 import { request } from '@/comment/github';
 import type { Target } from '@/comment/target';
-import { CONTEXT, type CheckOutcome } from './types';
+import { contextFor } from '@/shared/name';
+import type { CheckOutcome } from './types';
 
 const MAX_DESCRIPTION = 140;
 const ALLOWED = ['admin', 'maintain', 'write'];
@@ -11,17 +12,18 @@ interface PostStatusOptions {
   readonly target: Target;
   readonly sha: string;
   readonly outcome: CheckOutcome;
+  readonly name?: string | undefined;
   readonly targetUrl: string | undefined;
 }
 
-export const postStatus = async ({ target, sha, outcome, targetUrl }: PostStatusOptions) => {
+export const postStatus = async ({ target, sha, outcome, name, targetUrl }: PostStatusOptions) => {
   await request({
     target,
     method: 'POST',
     path: `${repoPath(target)}/statuses/${sha}`,
     payload: {
       state: outcome.state,
-      context: CONTEXT,
+      context: contextFor(name),
       description: outcome.description.slice(0, MAX_DESCRIPTION),
       ...(targetUrl === undefined ? {} : { target_url: targetUrl }),
     },

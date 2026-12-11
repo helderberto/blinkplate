@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 
 import { SetupError } from '@/shared/errors';
+import { NAME } from '@/shared/name';
 
 export const DEFAULT_VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },
@@ -10,8 +11,6 @@ export const DEFAULT_VIEWPORTS = [
 ] as const;
 
 export const DEFAULT_TRAILER = 'Blinkplate-Approved';
-
-const NAME = /^[\w-]+$/;
 
 const viewportSchema = z.strictObject({
   name: z.string().regex(NAME),

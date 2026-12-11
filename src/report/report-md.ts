@@ -8,6 +8,7 @@ export interface MarkdownOptions {
   readonly reportUrl?: string | undefined;
   readonly runUrl?: string | undefined;
   readonly review?: string | undefined;
+  readonly name?: string | undefined;
 }
 
 const imageLinks = (result: Result, reportUrl: string | undefined): string => {
@@ -49,7 +50,7 @@ export const renderMarkdown = (
       ? ['Every page matches the baseline.']
       : ['| Page | Viewport | Result | Details |', '|---|---|---|---|', ...rows];
   return [
-    '## blinkplate',
+    options.name === undefined ? '## blinkplate' : `## blinkplate: ${options.name}`,
     '',
     countLine(results),
     '',
