@@ -50,10 +50,10 @@
     "node": ">=22.18"
   },
   "devDependencies": {
-    "@helderberto/eslint-config": "0.6.1",
+    "@helderberto/eslint-config": "0.8.0",
     "@helderberto/lefthook-config": "0.1.1",
     "@helderberto/prettier-config": "0.1.1",
-    "@helderberto/release": "0.1.2",
+    "@helderberto/release": "0.2.1",
     "@helderberto/tsconfig": "0.2.0",
     "@helderberto/vitest-config": "0.2.0",
     "@types/node": "26.6.11",
