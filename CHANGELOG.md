@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Added
 
 - `blinkplate comment` posts the report on a GitHub pull request as one comment, and updates it on each run. It reads `GITHUB_TOKEN` and `GITHUB_REPOSITORY`, and takes the pull request from `--pr` or the event payload.
@@ -39,7 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blinkplate open` serves the last report.
 - Exit codes: 0 when nothing changed or every change is approved, 1 for a broken page or an unapproved change, 2 for a setup error.
 
-[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.2.0...HEAD
+[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/helderberto/blinkplate/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/helderberto/blinkplate/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/helderberto/blinkplate/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/helderberto/blinkplate/releases/tag/v0.1.0
