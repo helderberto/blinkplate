@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-11
+
 ### Added
 
 - `blinkplate run --base <ref>` renders the baseline (the merge-base with `<ref>`) and the new version (`HEAD`) on the same machine, screenshots every configured page at every viewport with Playwright, and compares them.
@@ -17,4 +19,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blinkplate open` serves the last report.
 - Exit codes: 0 when nothing changed or every change is approved, 1 for a broken page or an unapproved change, 2 for a setup error.
 
-[unreleased]: https://github.com/helderberto/blinkplate/commits/main
+[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/helderberto/blinkplate/releases/tag/v0.1.0
