@@ -32,6 +32,7 @@ if (approve) {
   const rejects = [...document.querySelectorAll('button.reject')];
   const progress = approve.querySelector('#progress');
   const projection = approve.querySelector('#projection');
+  const live = approve.dataset.status === 'true';
   const unique = (list) => [...new Set(list)];
   const pagesIn = (state) => unique([...document.querySelectorAll('.card[data-state="' + state + '"]')].map((card) => card.dataset.page));
   const broken = pagesIn('broken');
@@ -44,12 +45,12 @@ if (approve) {
     const open = changed.filter((page) => !yes.includes(page) && !no.includes(page));
     progress.textContent = 'Decided ' + (changed.length - open.length) + ' of ' + changed.length + ' changed pages. A decision covers the page at every viewport.';
     const [outcome, text] = broken.length > 0
-      ? ['fail', 'CI stays red: broken ' + broken.join(', ') + '. Fix the code and push.']
+      ? ['fail', (live ? 'The blinkplate check stays failing: broken ' : 'CI stays red: broken ') + broken.join(', ') + '. Fix the code and push.']
       : no.length > 0
-        ? ['fail', 'CI stays red: rejected ' + no.join(', ') + '. Fix the code and push.']
+        ? ['fail', (live ? 'Sets the blinkplate check to failing: rejected ' : 'CI stays red: rejected ') + no.join(', ') + '. Fix the code and push.']
         : open.length > 0
-          ? ['wait', 'CI fails until you decide: ' + open.join(', ') + '.']
-          : ['pass', 'CI passes once this approval is pushed.'];
+          ? ['wait', (live ? 'The blinkplate check stays pending until you decide: ' : 'CI fails until you decide: ') + open.join(', ') + '.']
+          : ['pass', live ? 'Sets the blinkplate check to passing.' : 'CI passes once this approval is pushed.'];
     projection.textContent = text;
     projection.dataset.outcome = outcome;
     document.querySelectorAll('.card[data-state="changed"]').forEach((card) => {
@@ -58,18 +59,20 @@ if (approve) {
       impact.dataset.default ??= impact.textContent;
       card.dataset.decision = decision;
       impact.textContent = decision === 'approved'
-        ? 'Approved. Passes once the approval is pushed.'
+        ? (live ? 'Approved. Counts toward a passing check.' : 'Approved. Passes once the approval is pushed.')
         : decision === 'rejected' ? 'Rejected. Blocks the merge until the code is fixed.' : impact.dataset.default;
     });
   };
   const samePage = (list, page) => list.filter((item) => item.dataset.page === page);
   const refresh = () => {
     const list = pages().join(', ');
-    command.textContent = list === ''
-      ? 'Tick a page to build the command.'
-      : 'git commit --allow-empty -m "' + approve.dataset.message + '" --trailer "' + approve.dataset.trailer + ': ' + list + '"';
-    button.disabled = list === '';
-    copy.disabled = list === '';
+    if (command) {
+      command.textContent = list === ''
+        ? 'Tick a page to build the command.'
+        : 'git commit --allow-empty -m "' + approve.dataset.message + '" --trailer "' + approve.dataset.trailer + ': ' + list + '"';
+      copy.disabled = list === '';
+    }
+    button.disabled = live ? list === '' && rejected().length === 0 : list === '';
     project();
   };
   boxes.forEach((box) => box.addEventListener('change', () => {
@@ -91,7 +94,7 @@ if (approve) {
   }));
   button.hidden = !token;
   manual.hidden = Boolean(token);
-  copy.addEventListener('click', () => {
+  copy?.addEventListener('click', () => {
     navigator.clipboard.writeText(command.textContent).then(
       () => { status.textContent = 'Command copied.'; },
       () => { status.textContent = 'Copy failed. Select the command and copy it.'; },
@@ -100,16 +103,16 @@ if (approve) {
   button.addEventListener('click', async () => {
     const chosen = pages();
     button.disabled = true;
-    status.textContent = 'Committing...';
+    status.textContent = live ? 'Updating the check...' : 'Committing...';
     try {
       const response = await fetch('/api/approve', {
         method: 'POST',
         headers: { 'content-type': 'application/json', '${TOKEN_HEADER}': token },
-        body: JSON.stringify({ pages: chosen }),
+        body: JSON.stringify({ pages: chosen, rejected: rejected() }),
       });
       const body = await response.json();
       status.textContent = response.ok
-        ? 'Committed approval for ' + chosen.join(', ') + '. Push to re-run CI.'
+        ? (live ? body.check : 'Committed approval for ' + chosen.join(', ') + '. Push to re-run CI.')
         : 'Approval failed: ' + body.error;
     } catch (error) {
       status.textContent = 'Approval failed: ' + error.message;
