@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { autoComment } from '@/comment/auto';
 import { commentCommand } from '@/comment/comment';
 import { loadConfig } from '@/config/config';
 import { serveReport } from '@/report/open';
@@ -29,6 +30,7 @@ const OPTIONS = {
   config: { type: 'string', default: 'blinkplate.config.json' },
   out: { type: 'string', default: 'blinkplate-report' },
   'report-url': { type: 'string' },
+  comment: { type: 'boolean', default: false },
   manual: { type: 'boolean', default: true },
   pr: { type: 'string' },
   port: { type: 'string', default: '4173' },
@@ -65,7 +67,7 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
       throw new UsageError('run needs --base <ref>, such as --base origin/main');
     }
     const log = (line: string) => io.stdout.write(line);
-    return runCommand({
+    const code = await runCommand({
       ...values,
       base: values.base,
       reportUrl: values['report-url'],
@@ -73,6 +75,10 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
       env: io.env,
       log,
     });
+    if (values.comment) {
+      await autoComment({ cwd: io.cwd(), out: values.out, pr: values.pr, env: io.env, log });
+    }
+    return code;
   }
   if (command === 'comment') {
     return commentCommand({ cwd: io.cwd(), out: values.out, pr: values.pr, env: io.env });

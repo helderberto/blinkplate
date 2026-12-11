@@ -41,6 +41,49 @@ describe('resolveTarget', () => {
   });
 
   it.each([
+    ['git@github.com:acme/web.git'],
+    ['https://github.com/acme/web.git'],
+    ['https://github.com/acme/web'],
+  ])('reads the Buildkite repository %s and pull request', (url) => {
+    const target = resolveTarget({
+      env: { GITHUB_TOKEN: 'tok', BUILDKITE_REPO: url, BUILDKITE_PULL_REQUEST: '7' },
+      pr: undefined,
+      event: null,
+    });
+
+    expect(target).toMatchObject({ owner: 'acme', repo: 'web', pr: 7 });
+  });
+
+  it('comments on the base repository when the pull request comes from a fork', () => {
+    const target = resolveTarget({
+      env: {
+        GITHUB_TOKEN: 'tok',
+        BUILDKITE_REPO: 'git@github.com:acme/web.git',
+        BUILDKITE_PULL_REQUEST_REPO: 'git@github.com:fork/web.git',
+        BUILDKITE_PULL_REQUEST: '7',
+      },
+      pr: undefined,
+      event: null,
+    });
+
+    expect(target.owner).toBe('acme');
+  });
+
+  it('fails when the Buildkite build is not a pull request', () => {
+    expect(() =>
+      resolveTarget({
+        env: {
+          GITHUB_TOKEN: 'tok',
+          BUILDKITE_REPO: 'git@github.com:acme/web.git',
+          BUILDKITE_PULL_REQUEST: 'false',
+        },
+        pr: undefined,
+        event: null,
+      }),
+    ).toThrow('--pr');
+  });
+
+  it.each([
     ['token', { GITHUB_REPOSITORY: 'acme/web' }, '1', 'GITHUB_TOKEN'],
     ['repository', { GITHUB_TOKEN: 'tok' }, '1', 'GITHUB_REPOSITORY'],
     ['malformed repository', { ...env, GITHUB_REPOSITORY: 'nope' }, '1', 'owner/repo'],

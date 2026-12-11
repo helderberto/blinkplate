@@ -39,14 +39,26 @@ const parsePr = (value: string | undefined): number => {
   return pr;
 };
 
+const GITHUB_URL = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/;
+
+const repositoryFrom = (env: NodeJS.ProcessEnv): string | undefined =>
+  env['GITHUB_REPOSITORY'] || GITHUB_URL.exec(env['BUILDKITE_REPO'] ?? '')?.[1];
+
+const buildkitePr = (env: NodeJS.ProcessEnv): string | undefined => {
+  const pr = env['BUILDKITE_PULL_REQUEST'];
+  return pr && pr !== 'false' ? pr : undefined;
+};
+
 export const resolveTarget = ({ env, pr, event }: TargetOptions): Target => {
   const token = env['GITHUB_TOKEN'] || env['GH_TOKEN'];
   if (!token) {
     throw new SetupError('Set GITHUB_TOKEN (or GH_TOKEN) so blinkplate can post the comment');
   }
-  const repository = env['GITHUB_REPOSITORY'];
+  const repository = repositoryFrom(env);
   if (!repository) {
-    throw new SetupError('Set GITHUB_REPOSITORY to owner/repo');
+    throw new SetupError(
+      'Set GITHUB_REPOSITORY to owner/repo, or run on Buildkite with a GitHub repo',
+    );
   }
   const [owner, repo, ...rest] = repository.split('/');
   if (!owner || !repo || rest.length > 0) {
@@ -56,7 +68,7 @@ export const resolveTarget = ({ env, pr, event }: TargetOptions): Target => {
     token,
     owner,
     repo,
-    pr: parsePr(pr ?? prFromEvent(event)),
+    pr: parsePr(pr ?? prFromEvent(event) ?? buildkitePr(env)),
     apiUrl: (env['GITHUB_API_URL'] || DEFAULT_API_URL).replace(/\/+$/, ''),
   };
 };

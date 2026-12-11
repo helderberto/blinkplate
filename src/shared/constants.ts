@@ -24,9 +24,10 @@ Options for run:
   --out <dir>        Report folder (default: blinkplate-report)
   --report-url <url> Where the report is hosted: report.md links to it and to the images
   --no-manual        Ignore manual approval: the commit trailer and BLINKPLATE_APPROVED
+  --comment          Also post the report to the pull request when GITHUB_TOKEN or GH_TOKEN is set
 
 Options for comment:
-  --pr <number>      Pull request number (default: from GITHUB_EVENT_PATH)
+  --pr <number>      Pull request number (default: from GITHUB_EVENT_PATH or BUILDKITE_PULL_REQUEST)
   --out <dir>        Report folder (default: blinkplate-report)
 
 Options for open:
