@@ -6,7 +6,7 @@ blinkplate stops broken pages from reaching your main branch. It renders your we
 
 It screenshots every page of both with [Playwright](https://playwright.dev) and compares them. The check fails when a page is broken, or when a visual change isn't approved.
 
-> **Status:** 0.1.0. Not on npm yet.
+> **Status:** before 1.0.0. A minor version may still change the config or the CLI.
 
 ## Motivation
 
@@ -134,6 +134,10 @@ pnpm install
 pnpm browsers:install
 pnpm test
 ```
+
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md). Report security problems privately: [SECURITY.md](./SECURITY.md).
 
 ## License
 
