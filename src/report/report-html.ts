@@ -1,7 +1,9 @@
-import { REPORT_CSS, REPORT_JS } from './report-assets';
+import { REPORT_CSS } from './report-assets';
+import { REPORT_JS } from './report-script';
+import { ciVerdict, impactOf } from './report-verdict';
 import { STATE_ORDER, byAttention, describeResult } from './summary';
 import { APPROVAL_MESSAGE } from '@/shared/constants';
-import { STATE, type Result } from '@/shared/types';
+import { STATE, type Result, type State } from '@/shared/types';
 
 const ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -21,11 +23,29 @@ const figure = (src: string | null, label: string) =>
 
 const MARK = `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="13" rx="2"/><rect x="8" y="8" width="13" height="13" rx="2"/></svg>`;
 
+const STAT_NOTE: Record<State, string> = {
+  [STATE.broken]: 'always fails CI',
+  [STATE.changed]: 'fails until approved',
+  [STATE.approved]: 'passes',
+  [STATE.unchanged]: 'passes',
+};
+
 const stats = (results: readonly Result[]) =>
   `<ul class="stats">${STATE_ORDER.map(
     (state) =>
-      `<li class="stat ${state}"><b>${results.filter((result) => result.state === state).length}</b> ${state}</li>`,
+      `<li class="stat ${state}"><b>${results.filter((result) => result.state === state).length}</b> ${state}<small>${STAT_NOTE[state]}</small></li>`,
   ).join('')}</ul>`;
+
+const verdict = (results: readonly Result[]) => {
+  const { passes, title, reasons } = ciVerdict(results);
+  const note = passes
+    ? 'blinkplate exits with code 0, so the check goes green.'
+    : 'blinkplate exits with code 1, so a required check keeps the pull request from merging.';
+  return `<section class="verdict ${passes ? 'pass' : 'fail'}" aria-label="CI verdict">
+<p class="verdict-title"><span class="verdict-icon" aria-hidden="true">${passes ? '✓' : '✕'}</span>${title}</p>
+${reasons.length === 0 ? '' : `<ul>${reasons.map((reason) => `<li>${escape(reason)}</li>`).join('')}</ul>`}
+<p class="verdict-note">${note}</p></section>`;
+};
 
 const views = () =>
   `<div class="views" role="group" aria-label="View">
@@ -42,16 +62,22 @@ const comparison = (result: Result) => `<div class="body">
 const problems = (result: Result) =>
   `<ul class="problems">${result.problems.map((problem) => `<li>${escape(problem)}</li>`).join('')}</ul>`;
 
-const pick = (result: Result) =>
-  result.state === STATE.changed
-    ? `<label class="pick"><input type="checkbox" data-page="${escape(result.page)}"> Approve ${escape(result.page)}</label>`
-    : '';
+const choice = (result: Result) => {
+  const page = escape(result.page);
+  return `<div class="choice" role="group" aria-label="Decision for ${page}">
+<label class="pick"><input type="checkbox" data-page="${page}"> Approve ${page}</label>
+<button type="button" class="reject" data-page="${page}" aria-pressed="false" aria-label="Reject ${page}">Reject</button></div>`;
+};
+
+const decide = (result: Result) =>
+  `<div class="decide"><p class="impact">${impactOf(result)}</p>${result.state === STATE.changed ? choice(result) : ''}</div>`;
 
 const toolbar = (
   options: HtmlOptions,
 ) => `<section class="approve" aria-labelledby="approve-title" data-trailer="${escape(options.trailer)}" data-message="${escape(APPROVAL_MESSAGE)}">
-<h2 id="approve-title">Approve changes</h2>
-<p class="detail">Tick the changed pages you accept. An approval covers a page at every viewport.</p>
+<h2 id="approve-title">Your decision</h2>
+<p id="progress" class="detail">Approve or reject each changed page. A decision covers the page at every viewport.</p>
+<p id="projection" class="projection"></p>
 <button type="button" id="approve" hidden disabled>Approve selected</button>
 <div id="manual" hidden><pre><code id="command" tabindex="0"></code></pre>
 <button type="button" id="copy" disabled>Copy command</button></div>
@@ -60,12 +86,12 @@ const toolbar = (
 const card = (result: Result) => {
   const broken = result.state === STATE.broken;
   const unchanged = result.state === STATE.unchanged;
-  return `<section class="card"><div class="head">
+  return `<section class="card" data-state="${result.state}" data-page="${escape(result.page)}"><div class="head">
 <span class="badge ${result.state}">${result.state}</span>
 <h2>${escape(result.page)} <span class="viewport">${escape(result.viewport)}</span></h2>
 <span class="detail">${broken ? '' : escape(describeResult(result))}</span>
-${pick(result)}
 ${broken || unchanged ? '' : views()}</div>
+${decide(result)}
 ${broken ? problems(result) : ''}${unchanged ? figure(result.head, 'Page') : ''}${broken || unchanged ? '' : comparison(result)}</section>`;
 };
 
@@ -81,7 +107,7 @@ export const renderHtml = (results: readonly Result[], options: HtmlOptions): st
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>blinkplate report</title><style>${REPORT_CSS}</style></head>
 <body><header><div class="brand">${MARK}<h1>blinkplate report</h1></div>
-<p class="lede">Baseline against new version, ${results.length} captures.</p>${stats(results)}</header>
+<p class="lede">Baseline against new version, ${results.length} captures.</p>${verdict(results)}${stats(results)}</header>
 <main>${attention.map(card).join('\n')}
 ${unchanged.length === 0 ? '' : `<details>\n<summary>${unchanged.length} unchanged</summary>${unchanged.map(card).join('\n')}</details>`}
 ${results.some((result) => result.state === STATE.changed) ? toolbar(options) : ''}</main><script>${REPORT_JS}</script></body></html>

@@ -1,5 +1,3 @@
-import { TOKEN_HEADER, TOKEN_META } from '@/shared/constants';
-
 export const REPORT_CSS = `
 :root{color-scheme:light dark;--bg:light-dark(#ecebe7,#0a0d14);--surface:light-dark(#f7f6f3,#131824);--raised:light-dark(#fff,#1a2030);--ink:light-dark(#26251e,#e9edf3);--mute:light-dark(#5f5d55,#8f9aab);--rule:light-dark(#d3d2ce,#232b3b);--accent:light-dark(#2456d6,#5ab9fc);--on-accent:light-dark(#fff,#06101c);--broken:light-dark(#b42318,#ff6b5f);--changed:light-dark(#a15c00,#f5b44a);--approved:var(--accent);--unchanged:light-dark(#1d7a4c,#46d19a);--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--ease:cubic-bezier(.2,.7,.2,1)}
 *{box-sizing:border-box;min-width:0}
@@ -52,7 +50,7 @@ ul.problems{margin:0;padding:14px 16px 14px 34px;font:13px/1.6 var(--mono);color
 .approve{position:sticky;bottom:12px;z-index:2;display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;margin:24px 0 16px;padding:14px 18px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--rule));border-radius:4px;background:color-mix(in srgb,var(--raised) 92%,transparent);backdrop-filter:blur(8px);box-shadow:0 10px 30px rgb(0 0 0/.25)}
 .approve h2{font-size:15px;margin:0}
 .approve .detail{font-family:inherit;margin:0;grid-column:1}
-.approve #approve,.approve #manual{grid-column:2;grid-row:1/span 2}
+.approve #approve,.approve #manual{grid-column:2}
 .approve #approve,#copy{background:var(--accent);color:var(--on-accent);padding:0 16px;min-height:38px}
 .approve button:disabled{opacity:.45;cursor:not-allowed}
 #manual{display:flex;gap:8px;align-items:center}
@@ -67,78 +65,34 @@ details[open] summary{border-bottom:1px solid var(--rule)}
 details .card{margin:16px;border-color:var(--rule)}
 @media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--rule)}.views{margin-left:0}.approve{grid-template-columns:1fr}.approve #approve,.approve #manual{grid-column:1;grid-row:auto}#manual{flex-direction:column;align-items:stretch}.approve pre{max-width:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}button:hover:not(:disabled),button:active:not(:disabled){transform:none}}
-`;
+.verdict{margin:0 0 16px;padding:18px 20px;border:1px solid;border-radius:4px}
+.verdict.fail{border-color:color-mix(in srgb,var(--broken) 55%,var(--rule));background:color-mix(in srgb,var(--broken) 9%,var(--surface))}
+.verdict.pass{border-color:color-mix(in srgb,var(--unchanged) 55%,var(--rule));background:color-mix(in srgb,var(--unchanged) 9%,var(--surface))}
+.verdict-title{display:flex;align-items:center;gap:10px;margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.verdict-icon{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-size:14px;color:var(--on-accent)}
+.fail .verdict-icon{background:var(--broken)}.pass .verdict-icon{background:var(--unchanged)}
+.verdict ul{margin:10px 0 0;padding:0 0 0 36px}
+.verdict li{margin:4px 0}
+.verdict-note{margin:10px 0 0 36px;color:var(--mute);font-size:13px}
+.stat small{display:block;margin-top:6px;font-size:11px;letter-spacing:.02em;text-transform:none;color:var(--mute)}
+.stat.broken small,.stat.changed small{color:inherit}
+.stat.broken{color:var(--broken)}.stat.changed{color:var(--changed)}
+.decide{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 16px;border-bottom:1px solid var(--rule)}
+.impact{margin:0;font-size:13px;color:var(--mute)}
+.impact::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:var(--unchanged)}
+[data-state=broken] .impact,[data-state=changed] .impact{color:var(--ink)}
+[data-state=broken] .impact::before{background:var(--broken)}[data-state=changed] .impact::before{background:var(--changed)}
+.choice{margin-left:auto;display:flex;gap:8px}
+.choice .pick,.reject{min-height:36px}
+.reject{background:transparent;color:var(--ink);border:1px solid var(--rule);font-size:13px;padding:0 14px}
+.reject:hover{border-color:var(--broken);color:var(--broken)}
+.reject[aria-pressed=true]{border-color:var(--broken);background:color-mix(in srgb,var(--broken) 14%,transparent);color:var(--broken)}
+.card[data-decision=approved]{border-color:color-mix(in srgb,var(--accent) 70%,var(--rule))}
+.card[data-decision=rejected]{border-color:color-mix(in srgb,var(--broken) 70%,var(--rule))}
+.card[data-decision=approved] .impact::before{background:var(--accent)}.card[data-decision=rejected] .impact::before{background:var(--broken)}
+.projection{grid-column:1;margin:2px 0 0;font-weight:600;font-size:14px}
+.projection[data-outcome=fail]{color:var(--broken)}.projection[data-outcome=wait]{color:var(--changed)}.projection[data-outcome=pass]{color:var(--unchanged)}
+.approve #approve,.approve #manual{grid-row:1/span 3}
+@media (max-width:720px){.choice{margin-left:0;width:100%}.choice>*{flex:1;justify-content:center}}
 
-export const REPORT_JS = `
-document.querySelectorAll('.card').forEach((card) => {
-  const buttons = card.querySelectorAll('.views button');
-  buttons.forEach((button) => button.addEventListener('click', () => {
-    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
-    card.querySelectorAll('.body [data-view]').forEach((view) => { view.hidden = view.dataset.view !== button.dataset.view; });
-    window.dispatchEvent(new Event('resize'));
-  }));
-  const range = card.querySelector('.slider input');
-  if (range) {
-    const top = card.querySelector('.frame .top');
-    const under = card.querySelector('.frame > img');
-    const sync = () => { top.style.width = range.value + '%'; top.querySelector('img').style.width = under.offsetWidth + 'px'; };
-    range.addEventListener('input', sync);
-    under.addEventListener('load', sync);
-    window.addEventListener('resize', sync);
-    sync();
-  }
-});
-
-const approve = document.querySelector('.approve');
-if (approve) {
-  const token = document.querySelector('meta[name="${TOKEN_META}"]')?.content;
-  const boxes = [...document.querySelectorAll('input[data-page]')];
-  const button = approve.querySelector('#approve');
-  const manual = approve.querySelector('#manual');
-  const command = approve.querySelector('#command');
-  const copy = approve.querySelector('#copy');
-  const status = approve.querySelector('#approve-status');
-  const pages = () => [...new Set(boxes.filter((box) => box.checked).map((box) => box.dataset.page))];
-  const refresh = () => {
-    const list = pages().join(', ');
-    command.textContent = list === ''
-      ? 'Tick a page to build the command.'
-      : 'git commit --allow-empty -m "' + approve.dataset.message + '" --trailer "' + approve.dataset.trailer + ': ' + list + '"';
-    button.disabled = list === '';
-    copy.disabled = list === '';
-  };
-  boxes.forEach((box) => box.addEventListener('change', () => {
-    boxes.filter((other) => other.dataset.page === box.dataset.page).forEach((other) => { other.checked = box.checked; });
-    status.textContent = '';
-    refresh();
-  }));
-  button.hidden = !token;
-  manual.hidden = Boolean(token);
-  copy.addEventListener('click', () => {
-    navigator.clipboard.writeText(command.textContent).then(
-      () => { status.textContent = 'Command copied.'; },
-      () => { status.textContent = 'Copy failed. Select the command and copy it.'; },
-    );
-  });
-  button.addEventListener('click', async () => {
-    const chosen = pages();
-    button.disabled = true;
-    status.textContent = 'Committing...';
-    try {
-      const response = await fetch('/api/approve', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', '${TOKEN_HEADER}': token },
-        body: JSON.stringify({ pages: chosen }),
-      });
-      const body = await response.json();
-      status.textContent = response.ok
-        ? 'Committed approval for ' + chosen.join(', ') + '. Push to re-run CI.'
-        : 'Approval failed: ' + body.error;
-    } catch (error) {
-      status.textContent = 'Approval failed: ' + error.message;
-    }
-    button.disabled = false;
-  });
-  refresh();
-}
 `;

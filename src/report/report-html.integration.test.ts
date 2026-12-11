@@ -84,6 +84,34 @@ describe('report page', () => {
     );
   });
 
+  it('projects the CI result as pages are approved or rejected', async ({ tempDir }) => {
+    const results = [changed, { ...changed, page: 'pricing' }];
+    await writeFile(join(tempDir, 'index.html'), renderHtml(results, OPTIONS));
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.goto(`file://${join(tempDir, 'index.html')}`);
+    const projection = page.locator('#projection');
+
+    const undecided = await projection.textContent();
+    await page.getByLabel('Approve home').check();
+    await page.getByRole('button', { name: 'Reject' }).nth(1).click();
+    const rejected = await projection.textContent();
+    const pricingBox = await page.getByLabel('Approve pricing').isChecked();
+    await page.getByLabel('Approve pricing').check();
+    const approved = await projection.textContent();
+    const rejectPressed = await page
+      .getByRole('button', { name: 'Reject' })
+      .nth(1)
+      .getAttribute('aria-pressed');
+    await browser.close();
+
+    expect(undecided).toBe('CI fails until you decide: home, pricing.');
+    expect(rejected).toBe('CI stays red: rejected pricing. Fix the code and push.');
+    expect(pricingBox).toBe(false);
+    expect(approved).toBe('CI passes once this approval is pushed.');
+    expect(rejectPressed).toBe('false');
+  });
+
   it('commits the approval when served by open', async ({ tempDir }) => {
     await createSite({ dir: tempDir, html: sitePage('base') });
     git(tempDir, ['config', 'user.name', 'Test']);
