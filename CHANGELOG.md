@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `run` fails with exit code 2 when something already answers at `url` before `start` runs, instead of capturing a leftover server.
+
 ## [0.10.0] - 2026-12-11
 
 ### Added
