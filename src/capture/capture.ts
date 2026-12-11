@@ -1,8 +1,10 @@
 import { mkdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { chromium, type Browser } from 'playwright';
 
+import { signIn } from './auth';
+import { newContext, type StorageState, type Viewport } from './context';
 import type { Config } from '@/config/config';
 import type { Shot, Side } from '@/shared/types';
 
@@ -10,10 +12,11 @@ interface CaptureOptions {
   readonly config: Config;
   readonly outDir: string;
   readonly side: Side;
+  readonly configDir: string;
+  readonly log?: (line: string) => boolean;
 }
 
 type Page = Config['pages'][number];
-type Viewport = Config['viewports'][number];
 
 interface Target {
   readonly page: Page;
@@ -27,20 +30,17 @@ const shotFile = (side: Side, target: Target) =>
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-// Pinned settings keep both sides rendering the same way: only the code may differ.
-const newContext = (browser: Browser, viewport: Viewport) =>
-  browser.newContext({
-    viewport: { width: viewport.width, height: viewport.height },
-    deviceScaleFactor: 1,
-    locale: 'en-US',
-    timezoneId: 'UTC',
-    colorScheme: 'light',
-    reducedMotion: 'reduce',
-  });
+interface ShootOptions extends CaptureOptions {
+  readonly target: Target;
+  readonly storageState?: StorageState;
+}
 
-const shoot = async (browser: Browser, run: CaptureOptions & { target: Target }): Promise<Shot> => {
+const shoot = async (browser: Browser, run: ShootOptions): Promise<Shot> => {
   const { page: target, viewport } = run.target;
-  const context = await newContext(browser, viewport);
+  const context = await newContext(browser, {
+    viewport,
+    ...(target.auth && run.storageState !== undefined ? { storageState: run.storageState } : {}),
+  });
   const page = await context.newPage();
   const base = { page: target.name, viewport: viewport.name };
   try {
@@ -91,12 +91,32 @@ const shoot = async (browser: Browser, run: CaptureOptions & { target: Target })
 const targetsOf = (config: Config): readonly Target[] =>
   config.pages.flatMap((page) => config.viewports.map((viewport) => ({ page, viewport })));
 
+const authenticate = async (browser: Browser, options: CaptureOptions) => {
+  const { auth, pages } = options.config;
+  if (auth === undefined || !pages.some((page) => page.auth)) {
+    return undefined;
+  }
+  const script = resolve(options.configDir, auth.script);
+  const storageState = await signIn({
+    browser,
+    config: options.config,
+    script,
+    side: options.side,
+  });
+  options.log?.(`${options.side}: signed in with ${script}\n`);
+  return storageState;
+};
+
 export const captureShots = async (options: CaptureOptions): Promise<readonly Shot[]> => {
   await mkdir(join(options.outDir, options.side), { recursive: true });
   const browser = await chromium.launch();
   try {
+    const storageState = await authenticate(browser, options);
     return await targetsOf(options.config).reduce<Promise<readonly Shot[]>>(
-      async (done, target) => [...(await done), await shoot(browser, { ...options, target })],
+      async (done, target) => [
+        ...(await done),
+        await shoot(browser, { ...options, target, ...(storageState ? { storageState } : {}) }),
+      ],
       Promise.resolve([]),
     );
   } finally {

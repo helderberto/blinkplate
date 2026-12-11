@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Logged-in pages: set `auth.script` to a Playwright sign-in script and blinkplate signs in on each side before capturing. A page can opt out with `"auth": false`. See [Logged-in pages](docs/configuration.md#logged-in-pages).
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
