@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-11
+
 ### Fixed
 
 - `blinkplate run` works from a git hook. Hooks set `GIT_DIR` to their own repo, and blinkplate now drops it before running git, setup, build and start, so they act on the right checkout.
@@ -23,5 +25,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blinkplate open` serves the last report.
 - Exit codes: 0 when nothing changed or every change is approved, 1 for a broken page or an unapproved change, 2 for a setup error.
 
-[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.1.0...HEAD
+[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/helderberto/blinkplate/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/helderberto/blinkplate/releases/tag/v0.1.0
