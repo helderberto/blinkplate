@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `blinkplate comment` posts the report on a GitHub pull request as one comment, and updates it on each run. It reads `GITHUB_TOKEN` and `GITHUB_REPOSITORY`, and takes the pull request from `--pr` or the event payload.
+- `blinkplate run --report-url <url>` links `report.md` to a hosted copy of the report and to each page's images. See [Hosting](./docs/hosting.md).
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

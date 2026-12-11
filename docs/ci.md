@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   blinkplate:
@@ -38,6 +39,10 @@ jobs:
       - if: always()
         run: cat blinkplate-report/report.md >> "$GITHUB_STEP_SUMMARY"
       - if: always()
+        run: pnpm blinkplate comment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blinkplate-report
@@ -50,6 +55,16 @@ Then:
 2. Make the `blinkplate` job a required status check in the branch protection of `main`. Without that, a red check doesn't block the merge.
 
 `fetch-depth: 0` gives the job the history it needs to find the merge-base. Adding or removing the label re-runs the job, which then passes or fails with the new approval.
+
+`blinkplate comment` posts `report.md` on the pull request and updates the same comment on the next push. It needs `pull-requests: write`, and `GITHUB_TOKEN` from the workflow. On pull requests from forks the token is read-only, so the step fails with a clear error: keep it out of fork workflows, or use the job summary.
+
+When you host the report, pass its address so the comment links to it:
+
+```yaml
+      - run: pnpm blinkplate run --base "origin/$GITHUB_BASE_REF" --report-url "https://example.github.io/web/pr-${{ github.event.pull_request.number }}/"
+```
+
+See [Hosting](./hosting.md) for where to put the folder.
 
 To review a change, open the run's summary for the table, and download the `blinkplate-report` artifact for the side-by-side comparison.
 
