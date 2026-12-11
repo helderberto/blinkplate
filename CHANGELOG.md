@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to blinkplate are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- `blinkplate run --base <ref>` renders the baseline (the merge-base with `<ref>`) and the new version (`HEAD`) on the same machine, screenshots every configured page at every viewport with Playwright, and compares them.
+- Health checks fail a broken page whatever its baseline: an HTTP error, an uncaught page error, a console error, a blank page, or a page that doesn't load. No approval overrides them.
+- Auto-approval by rules in `blinkplate.config.json`: a page whose share of changed pixels is at most `approve.maxDiffRatio`, or a page listed in `approve.pages`.
+- Manual approval by a `Blinkplate-Approved` commit trailer or `BLINKPLATE_APPROVED=1`. `--no-manual` turns both off, so a coding agent can't approve its own change.
+- A report folder with `index.html` (side by side, slider and diff views), `report.md` for CI summaries, `result.json` and every screenshot.
+- `blinkplate open` serves the last report.
+- Exit codes: 0 when nothing changed or every change is approved, 1 for a broken page or an unapproved change, 2 for a setup error.
+
+[unreleased]: https://github.com/helderberto/blinkplate/commits/main
