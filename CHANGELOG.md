@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The HTML report is now a review screen. A sidebar lists each page once, grouped broken, changed, approved and unchanged, with state filters and a name search. The main pane shows one page at a time with viewport tabs, and compare modes Diff, New, Baseline, Side by side, Slider and Blink. Approve and Reject sit next to the images, and the decision bar at the bottom no longer covers them. Keyboard shortcuts: `j`/`k`, `a`, `r`, `1` to `6`, `v` and `?`. The report uses the Overlap brand colours in light and dark, loads no fonts or scripts from outside, and loads only the images of the page you view.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added
