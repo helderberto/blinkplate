@@ -2,6 +2,25 @@
 
 blinkplate needs three things from CI: the git history back to the base branch, a Chromium that Playwright can run, and a place to keep the report.
 
+## Set up with init
+
+From the project root:
+
+```bash
+blinkplate init [--ci github|buildkite|none] [--force]
+```
+
+`init` reads the lockfile and `package.json` scripts, then writes the files below. It reports each as created, skipped (exists) or overwritten, and never overwrites without `--force`.
+
+| File | When |
+|---|---|
+| `blinkplate.config.json` | always: setup, start, url and a `home` page |
+| `.gitignore` | always: adds `blinkplate-report/` once |
+| `.github/workflows/blinkplate.yml` | `--ci github` (default) |
+| `.buildkite/blinkplate.yml` | `--ci buildkite` |
+
+It then prints the next steps: install blinkplate and Chromium, add pages, create the `blinkplate-approved` label, and make the job a required check. The sections below show what the files contain.
+
 ## GitHub Actions
 
 Add `.github/workflows/blinkplate.yml`:

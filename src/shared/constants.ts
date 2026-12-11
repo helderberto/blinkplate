@@ -17,6 +17,7 @@ Commands:
   run      Capture the baseline and the new version, then compare them
   comment  Post the report to a GitHub pull request as one sticky comment
   open     Serve the last report
+  init     Write a config, .gitignore entry and CI file for this project
 
 Options for run:
   --base <ref>       Branch or commit to compare against, such as origin/main (required)
@@ -34,6 +35,10 @@ Options for open:
   --config <file>    Config file (default: blinkplate.config.json)
   --out <dir>        Report folder (default: blinkplate-report)
   --port <port>      Port to serve on (default: 4173)
+
+Options for init:
+  --ci <name>        github, buildkite or none (default: github)
+  --force            Overwrite files that already exist
 
 Exit codes:
   0  no change, or every change approved
