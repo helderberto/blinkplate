@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Approve or reject a page and the `blinkplate` check turns green or red within seconds, with no new capture and no server. `blinkplate run --status` sets a `blinkplate` commit status on the pull request head: `failure` for a broken page, `pending` while changes await review, `success` otherwise. With `--status`, unapproved changes exit 0 and the status gates the merge. The pull request comment gets an Approve and a Reject box per changed page.
+- `blinkplate decide` updates the status when someone ticks a box. It runs in a small `issue_comment` workflow, checks that the editor has write access, and never checks out the pull request. See [Approve in the pull request](docs/ci/github-actions.md#approve-in-the-pull-request).
+- `blinkplate open` on a `--status` report ticks the comment and sets the status when you click Approve or Reject, and the panel says what the check will become. A static report links to the pull request comment.
+
 ## [0.6.0] - 2026-12-11
 
 ### Changed

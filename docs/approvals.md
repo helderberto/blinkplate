@@ -47,6 +47,32 @@ Changed pages in the report have a checkbox. Tick the pages you accept, then:
 - **In `blinkplate open`,** click **Approve selected**. blinkplate adds an empty commit to the current branch with message `chore: approve visual changes` and the trailer, for example `Blinkplate-Approved: home, pricing`. Push it to re-run CI. Only changed pages can be approved, and only from the page `open` served, not from another site.
 - **In a static report,** such as a CI artifact, the page shows the `git commit` command for the ticked pages, with a **Copy command** button. Run it in your checkout.
 
+## Approving in the pull request
+
+With `run --status`, blinkplate sets a `blinkplate` commit status instead of failing the job on a change. Approving or rejecting a page turns the status green or red within seconds, with no new capture and no commit. The setup is in [CI](./ci/github-actions.md#approve-in-the-pull-request).
+
+```mermaid
+flowchart LR
+  run["run --status --comment"] --> pending["status: pending"]
+  pending --> pick{"Who decides"}
+  pick -->|ticks a box in the comment| decide["blinkplate decide"]
+  pick -->|clicks in blinkplate open| open["open server"]
+  decide --> out["status: success or failure"]
+  open --> out
+```
+
+The comment lists `Approve <page>` and `Reject <page>` boxes for each changed page. The status becomes:
+
+| State | When |
+|---|---|
+| `failure` | A page is broken, or any Reject box is ticked. Reject wins when both boxes of a page are ticked. |
+| `pending` | A changed page has no decision, such as "2 changes await review". |
+| `success` | Every changed page is approved, or nothing changed. |
+
+Only people with admin, maintain or write access count. A new push creates a new run and resets the boxes, and ticks on a comment from an older commit are ignored. A broken page keeps the status red however the boxes are ticked.
+
+In `blinkplate open`, Approve and Reject in the bottom panel tick the boxes in the comment and set the status for you. It reads the token from `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token`. A report made without `--status`, or without a posted comment, keeps the commit trailer flow above. A static report, such as a CI artifact, links to the pull request comment instead of offering buttons.
+
 ## Broken pages
 
 No rule or person approves a broken page: fix the page, or the check stays red. A console error that isn't yours, such as a browser extension notice, can be ignored with `ignoreConsole`.
