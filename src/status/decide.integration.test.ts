@@ -21,6 +21,7 @@ interface Scenario {
   readonly body: string;
   readonly permission?: string;
   readonly head?: string;
+  readonly author?: { readonly login: string; readonly type: string };
 }
 
 const run = async (tempDir: string, scenario: Scenario) => {
@@ -31,13 +32,19 @@ const run = async (tempDir: string, scenario: Scenario) => {
     JSON.stringify({
       action: 'edited',
       issue: { number: 3 },
-      comment: { body: scenario.body, html_url: 'https://github.test/c/1' },
+      comment: {
+        body: scenario.body,
+        html_url: 'https://github.test/c/1',
+        user: scenario.author ?? { login: 'github-actions[bot]', type: 'Bot' },
+      },
       sender: { login: 'ana' },
     }),
   );
   server.use(
-    http.get(`${API}/repos/acme/web/collaborators/ana/permission`, () =>
-      HttpResponse.json({ permission: scenario.permission ?? 'write' }),
+    http.get(`${API}/repos/acme/web/collaborators/:user/permission`, ({ params }) =>
+      HttpResponse.json({
+        permission: params['user'] === 'ana' ? (scenario.permission ?? 'write') : 'read',
+      }),
     ),
     http.get(`${API}/repos/acme/web/pulls/3`, () =>
       HttpResponse.json({ head: { sha: scenario.head ?? 'sha1' } }),
@@ -85,6 +92,25 @@ describe('decideCommand', () => {
 
     expect(code).toBe(EXIT.ok);
     expect(statuses).toEqual([]);
+  });
+
+  it('ignores a look-alike comment written by someone who cannot write', async ({ tempDir }) => {
+    const { code, statuses } = await run(tempDir, {
+      body: ticked('Approve home', 'Approve pricing'),
+      author: { login: 'mallory', type: 'User' },
+    });
+
+    expect(code).toBe(EXIT.ok);
+    expect(statuses).toEqual([]);
+  });
+
+  it('accepts a comment written by a user who can write', async ({ tempDir }) => {
+    const { statuses } = await run(tempDir, {
+      body: ticked('Approve home', 'Approve pricing'),
+      author: { login: 'ana', type: 'User' },
+    });
+
+    expect(statuses[0]?.body).toMatchObject({ state: 'success' });
   });
 
   it('ignores a comment from an older commit', async ({ tempDir }) => {

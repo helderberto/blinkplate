@@ -127,6 +127,7 @@ jobs:
 `issue_comment` workflows run from the default branch with a write token, so this job must never check out or run code from the pull request, and has no checkout step. `decide` reads only the event file, and does nothing unless:
 
 - the comment holds the blinkplate state marker;
+- the comment was written by a bot, or by someone with write access;
 - the editor has admin, maintain or write access to the repository;
 - the marker commit is still the pull request head.
 

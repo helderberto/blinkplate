@@ -14,7 +14,11 @@ interface DecideOptions {
 
 interface CommentEvent {
   readonly issue: { readonly number: number };
-  readonly comment: { readonly body: string; readonly html_url: string };
+  readonly comment: {
+    readonly body: string;
+    readonly html_url: string;
+    readonly user: { readonly login: string; readonly type: string };
+  };
   readonly sender: { readonly login: string };
 }
 
@@ -34,6 +38,13 @@ export const decideCommand = async ({ env, log }: DecideOptions): Promise<ExitCo
     return EXIT.ok;
   }
   const target = resolveTarget({ env, pr: String(issue.number), event: null });
+  // A Bot can only comment through an app installed on the repository.
+  const trusted =
+    comment.user.type === 'Bot' || (await canDecide({ target, user: comment.user.login }));
+  if (!trusted) {
+    log(`The comment is not from blinkplate: ignoring the edit\n`);
+    return EXIT.ok;
+  }
   if (!(await canDecide({ target, user: sender.login }))) {
     log(`${sender.login} cannot write to the repository: ignoring the edit\n`);
     return EXIT.ok;
