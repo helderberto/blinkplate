@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The HTML report has a new look: a count for each state up top, status badges, the viewport and diff share in monospace, a dark theme that follows your system, and the approve panel docked at the bottom while you scroll.
+
 ## [0.5.0] - 2026-12-11
 
 ### Added

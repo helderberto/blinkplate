@@ -24,6 +24,14 @@ describe('renderHtml', () => {
     expect(html).toContain('src="diff/pricing--mobile.png"');
   });
 
+  it('counts each state in the header', () => {
+    const html = renderHtml([changed, { ...changed, page: 'home', state: STATE.broken }], OPTIONS);
+
+    expect(html).toMatch(/<li class="stat broken"><b>1<\/b> broken<\/li>/);
+    expect(html).toMatch(/<li class="stat changed"><b>1<\/b> changed<\/li>/);
+    expect(html).toMatch(/<li class="stat unchanged"><b>0<\/b> unchanged<\/li>/);
+  });
+
   it('escapes text that comes from the page', () => {
     const html = renderHtml(
       [{ ...changed, state: STATE.broken, problems: ['Page error: <img src=x onerror=alert(1)>'] }],

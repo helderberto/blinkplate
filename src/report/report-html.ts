@@ -1,5 +1,5 @@
 import { REPORT_CSS, REPORT_JS } from './report-assets';
-import { byAttention, countLine, describeResult } from './summary';
+import { STATE_ORDER, byAttention, describeResult } from './summary';
 import { APPROVAL_MESSAGE } from '@/shared/constants';
 import { STATE, type Result } from '@/shared/types';
 
@@ -18,6 +18,14 @@ const image = (src: string | null, alt: string) =>
 
 const figure = (src: string | null, label: string) =>
   `<figure><figcaption>${label}</figcaption>${image(src, label)}</figure>`;
+
+const MARK = `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="13" height="13" rx="2"/><rect x="8" y="8" width="13" height="13" rx="2"/></svg>`;
+
+const stats = (results: readonly Result[]) =>
+  `<ul class="stats">${STATE_ORDER.map(
+    (state) =>
+      `<li class="stat ${state}"><b>${results.filter((result) => result.state === state).length}</b> ${state}</li>`,
+  ).join('')}</ul>`;
 
 const views = () =>
   `<div class="views" role="group" aria-label="View">
@@ -53,8 +61,8 @@ const card = (result: Result) => {
   const broken = result.state === STATE.broken;
   const unchanged = result.state === STATE.unchanged;
   return `<section class="card"><div class="head">
-<h2>${escape(result.page)} · ${escape(result.viewport)}</h2>
 <span class="badge ${result.state}">${result.state}</span>
+<h2>${escape(result.page)} <span class="viewport">${escape(result.viewport)}</span></h2>
 <span class="detail">${broken ? '' : escape(describeResult(result))}</span>
 ${pick(result)}
 ${broken || unchanged ? '' : views()}</div>
@@ -72,10 +80,10 @@ export const renderHtml = (results: readonly Result[], options: HtmlOptions): st
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>blinkplate report</title><style>${REPORT_CSS}</style></head>
-<body><header><h1>blinkplate report</h1><p class="counts">${escape(countLine(results))}</p></header>
-<main>${results.some((result) => result.state === STATE.changed) ? toolbar(options) : ''}
-${attention.map(card).join('\n')}
+<body><header><div class="brand">${MARK}<h1>blinkplate report</h1></div>
+<p class="lede">Baseline against new version, ${results.length} captures.</p>${stats(results)}</header>
+<main>${attention.map(card).join('\n')}
 ${unchanged.length === 0 ? '' : `<details>\n<summary>${unchanged.length} unchanged</summary>${unchanged.map(card).join('\n')}</details>`}
-</main><script>${REPORT_JS}</script></body></html>
+${results.some((result) => result.state === STATE.changed) ? toolbar(options) : ''}</main><script>${REPORT_JS}</script></body></html>
 `;
 };
