@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-11
+
 ### Added
 
 - With `--report-url`, the pull request comment shows the baseline, the new version and the diff of each changed or broken page as images, so you can see a change before you approve it.
@@ -73,7 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blinkplate open` serves the last report.
 - Exit codes: 0 when nothing changed or every change is approved, 1 for a broken page or an unapproved change, 2 for a setup error.
 
-[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.7.0...HEAD
+[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/helderberto/blinkplate/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/helderberto/blinkplate/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/helderberto/blinkplate/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/helderberto/blinkplate/compare/v0.4.0...v0.5.0
