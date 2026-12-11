@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { SetupError } from '@/shared/errors';
-import { addWorktree, hasTrailer, mergeBase, removeWorktree } from './git';
+import { addWorktree, commitApproval, mergeBase, removeWorktree, trailerValues } from './git';
 import { commitHtml, createSite, git, it, page } from '@/test-support';
 
 describe('git', () => {
@@ -63,15 +63,34 @@ describe('git', () => {
     expect(existsSync(dir)).toBe(false);
   });
 
-  it('finds an approval trailer in the branch commits', async ({ tempDir }) => {
+  it('lists the values of a trailer in the branch commits', async ({ tempDir }) => {
     await createSite({ dir: tempDir, html: page('base') });
     const sha = git(tempDir, ['rev-parse', 'HEAD']);
     await commitHtml({ dir: tempDir, html: page('a') });
     const key = 'Blinkplate-Approved';
+    const range = `${sha}..HEAD`;
 
-    expect(hasTrailer({ cwd: tempDir, range: `${sha}..HEAD`, key })).toBe(false);
+    expect(trailerValues({ cwd: tempDir, range, key })).toEqual([]);
 
-    await commitHtml({ dir: tempDir, html: page('b'), message: `restyle\n\n${key}: yes` });
-    expect(hasTrailer({ cwd: tempDir, range: `${sha}..HEAD`, key })).toBe(true);
+    await commitHtml({ dir: tempDir, html: page('b'), message: `restyle\n\n${key}: home, about` });
+    await commitHtml({ dir: tempDir, html: page('c'), message: `more\n\n${key}: yes` });
+    expect(trailerValues({ cwd: tempDir, range, key })).toEqual(['yes', 'home, about']);
+  });
+
+  it('commits an approval without the staged changes', async ({ tempDir }) => {
+    await createSite({ dir: tempDir, html: page('base') });
+    git(tempDir, ['config', 'user.name', 'Test']);
+    git(tempDir, ['config', 'user.email', 'test@example.com']);
+    await writeFile(join(tempDir, 'staged.txt'), 'x');
+    git(tempDir, ['add', 'staged.txt']);
+
+    commitApproval({ cwd: tempDir, trailer: 'Blinkplate-Approved: home, pricing' });
+
+    expect(git(tempDir, ['log', '-1', '--format=%s'])).toBe('chore: approve visual changes');
+    expect(
+      git(tempDir, ['log', '-1', '--format=%(trailers:key=Blinkplate-Approved,valueonly)']),
+    ).toBe('home, pricing');
+    expect(git(tempDir, ['show', '--stat', '--format=', 'HEAD'])).toBe('');
+    expect(git(tempDir, ['diff', '--cached', '--name-only'])).toBe('staged.txt');
   });
 });

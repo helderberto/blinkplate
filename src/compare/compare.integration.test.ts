@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { PNG } from 'pngjs';
 
+import { NOT_APPROVED } from './approval';
 import { compareSides } from './compare';
 import { parseConfig } from '@/config/config';
 import { it } from '@/test-support';
@@ -46,7 +47,7 @@ describe('compareSides', () => {
       base: [shot('base/home--desktop.png')],
       head: [shot('head/home--desktop.png')],
       config,
-      manual: false,
+      manual: NOT_APPROVED,
     });
 
     expect(result).toMatchObject({ state: STATE.changed, ratio: 0.25 });
@@ -61,7 +62,7 @@ describe('compareSides', () => {
       base: [{ ...shot(null), error: 'net::ERR_CONNECTION_REFUSED' }],
       head: [shot('head/home--desktop.png')],
       config,
-      manual: false,
+      manual: NOT_APPROVED,
     });
 
     expect(result).toMatchObject({ state: STATE.changed, ratio: 1, diff: null });

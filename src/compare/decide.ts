@@ -1,3 +1,4 @@
+import type { ApprovedPage } from './approval';
 import { EXIT, type ExitCode } from '@/shared/constants';
 import { APPROVAL, STATE, type Approval, type Result, type State } from '@/shared/types';
 
@@ -10,7 +11,7 @@ interface Observed {
 interface Rules {
   readonly maxDiffRatio: number;
   readonly pages: readonly string[];
-  readonly manual: boolean;
+  readonly manual: ApprovedPage;
 }
 
 interface Verdict {
@@ -25,7 +26,7 @@ const approvalFor = (observed: Observed, rules: Rules): Approval | null => {
   if (rules.pages.includes(observed.page)) {
     return APPROVAL.page;
   }
-  return rules.manual ? APPROVAL.manual : null;
+  return rules.manual(observed.page) ? APPROVAL.manual : null;
 };
 
 export const decide = (observed: Observed, rules: Rules): Verdict => {

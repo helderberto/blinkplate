@@ -58,6 +58,25 @@ describe('runCommand', () => {
     expect(await run(tempDir)).toBe(EXIT.ok);
   });
 
+  it('passes a change approved by a trailer naming its page', async ({ tempDir }) => {
+    await onBranch(tempDir, { html: RESTYLED, message: 'restyle\n\nBlinkplate-Approved: home' });
+
+    expect(await run(tempDir)).toBe(EXIT.ok);
+  });
+
+  it('fails a change when the trailer names another page', async ({ tempDir }) => {
+    await onBranch(tempDir, { html: RESTYLED, message: 'restyle\n\nBlinkplate-Approved: pricing' });
+
+    expect(await run(tempDir)).toBe(EXIT.changed);
+  });
+
+  it('passes a change approved by environment naming its page', async ({ tempDir }) => {
+    await onBranch(tempDir, { html: RESTYLED });
+
+    expect(await run(tempDir, { env: { BLINKPLATE_APPROVED: 'pricing, home' } })).toBe(EXIT.ok);
+    expect(await run(tempDir, { env: { BLINKPLATE_APPROVED: 'pricing' } })).toBe(EXIT.changed);
+  });
+
   it('ignores manual approval when it is turned off', async ({ tempDir }) => {
     await onBranch(tempDir, { html: RESTYLED, message: 'restyle\n\nBlinkplate-Approved: yes' });
 

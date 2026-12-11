@@ -28,6 +28,26 @@ export const removeWorktree = (options: { cwd: string; dir: string }): void => {
   git(options.cwd, ['worktree', 'remove', '--force', options.dir]);
 };
 
-export const hasTrailer = (options: { cwd: string; range: string; key: string }): boolean =>
-  git(options.cwd, ['log', `--format=%(trailers:key=${options.key},valueonly)`, options.range]) !==
-  '';
+export const trailerValues = (options: {
+  cwd: string;
+  range: string;
+  key: string;
+}): readonly string[] =>
+  git(options.cwd, ['log', `--format=%(trailers:key=${options.key},valueonly)`, options.range])
+    .split('\n')
+    .filter((value) => value !== '');
+
+export const APPROVAL_MESSAGE = 'chore: approve visual changes';
+
+export const commitApproval = (options: { cwd: string; trailer: string }): void => {
+  git(options.cwd, [
+    'commit',
+    '--quiet',
+    '--allow-empty',
+    '--only',
+    '-m',
+    APPROVAL_MESSAGE,
+    '--trailer',
+    options.trailer,
+  ]);
+};

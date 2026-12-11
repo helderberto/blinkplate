@@ -2,11 +2,12 @@ import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 
+import { approvedPages, NOT_APPROVED, type ApprovedPage } from '@/compare/approval';
 import { compareSides } from '@/compare/compare';
 import { loadConfig } from '@/config/config';
 import type { ExitCode } from '@/shared/constants';
 import { exitCodeFor } from '@/compare/decide';
-import { addWorktree, hasTrailer, mergeBase, removeWorktree } from '@/git/git';
+import { addWorktree, mergeBase, removeWorktree, trailerValues } from '@/git/git';
 import { writeReport } from '@/report/report';
 import { renderMarkdown } from '@/report/report-md';
 import { captureSide } from '@/capture/side';
@@ -24,10 +25,13 @@ export interface RunOptions {
 
 export const APPROVED_ENV = 'BLINKPLATE_APPROVED';
 
-const approvedByHand = (options: RunOptions & { sha: string; trailer: string }) =>
-  options.manual &&
-  (options.env[APPROVED_ENV] === '1' ||
-    hasTrailer({ cwd: options.cwd, range: `${options.sha}..HEAD`, key: options.trailer }));
+const approvedByHand = (options: RunOptions & { sha: string; trailer: string }): ApprovedPage =>
+  options.manual
+    ? approvedPages([
+        ...trailerValues({ cwd: options.cwd, range: `${options.sha}..HEAD`, key: options.trailer }),
+        options.env[APPROVED_ENV] ?? '',
+      ])
+    : NOT_APPROVED;
 
 export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
   const config = await loadConfig(resolve(options.cwd, options.config));
