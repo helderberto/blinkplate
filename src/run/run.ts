@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 import { approvedPages, NOT_APPROVED, type ApprovedPage } from '@/compare/approval';
 import { compareSides } from '@/compare/compare';
@@ -35,7 +35,9 @@ const approvedByHand = (options: RunOptions & { sha: string; trailer: string }):
     : NOT_APPROVED;
 
 export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
-  const config = await loadConfig(resolve(options.cwd, options.config));
+  const configFile = resolve(options.cwd, options.config);
+  const configDir = dirname(configFile);
+  const config = await loadConfig(configFile);
   const outDir = resolve(options.cwd, options.out);
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
@@ -44,8 +46,22 @@ export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
   addWorktree({ cwd: options.cwd, dir: worktree, sha });
   try {
     options.log(`Baseline: ${options.base} at ${sha.slice(0, 7)}\n`);
-    const base = await captureSide({ side: SIDE.base, dir: worktree, config, outDir });
-    const head = await captureSide({ side: SIDE.head, dir: options.cwd, config, outDir });
+    const base = await captureSide({
+      side: SIDE.base,
+      dir: worktree,
+      config,
+      outDir,
+      configDir,
+      log: options.log,
+    });
+    const head = await captureSide({
+      side: SIDE.head,
+      dir: options.cwd,
+      config,
+      outDir,
+      configDir,
+      log: options.log,
+    });
     const manual = approvedByHand({ ...options, sha, trailer: config.approve.trailer });
     const results = await compareSides({ outDir, base, head, config, manual });
     await writeReport({

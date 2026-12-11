@@ -15,6 +15,8 @@ interface SideOptions {
   readonly dir: string;
   readonly config: Config;
   readonly outDir: string;
+  readonly configDir: string;
+  readonly log?: (line: string) => boolean;
 }
 
 const runStep = (options: SideOptions & { label: string; command: string }) => {

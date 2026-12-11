@@ -43,7 +43,12 @@ describe('captureShots', () => {
     const port = await freePort();
     const server = await serve(port);
 
-    const shots = await captureShots({ config: configFor(port), outDir: tempDir, side: SIDE.head });
+    const shots = await captureShots({
+      config: configFor(port),
+      outDir: tempDir,
+      side: SIDE.head,
+      configDir: tempDir,
+    });
     server.close();
 
     const [home, missing, noisy] = shots;
@@ -57,7 +62,12 @@ describe('captureShots', () => {
   it('records a page that cannot load', async ({ tempDir }) => {
     const port = await freePort();
 
-    const shots = await captureShots({ config: configFor(port), outDir: tempDir, side: SIDE.head });
+    const shots = await captureShots({
+      config: configFor(port),
+      outDir: tempDir,
+      side: SIDE.head,
+      configDir: tempDir,
+    });
 
     expect(shots[0]?.file).toBeNull();
     expect(shots[0]?.error).toMatch(/ERR_CONNECTION_REFUSED/);
