@@ -95,4 +95,31 @@ describe('renderHtml', () => {
     expect(html).not.toContain('<b>x');
     expect(html).not.toContain('<i>');
   });
+
+  describe('in status mode', () => {
+    const status = { ...OPTIONS, commentUrl: 'https://github.test/c/5' };
+
+    it('links to the pull request comment instead of building a git command', () => {
+      const html = renderHtml([changed], status);
+
+      expect(html).toContain('data-status="true"');
+      expect(html).toContain('<a href="https://github.test/c/5">pull request comment</a>');
+      expect(html).not.toContain('id="command"');
+      expect(html).toContain('Submit decisions');
+    });
+
+    it('describes the status, not the exit code', () => {
+      const html = renderHtml([changed], status);
+
+      expect(html).toContain('The blinkplate status stays pending or red');
+      expect(html).not.toContain('exits with code');
+    });
+
+    it('keeps the git command flow without a comment', () => {
+      const html = renderHtml([changed], OPTIONS);
+
+      expect(html).toContain('data-status="false"');
+      expect(html).toContain('id="command"');
+    });
+  });
 });

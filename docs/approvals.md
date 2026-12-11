@@ -47,6 +47,53 @@ Changed pages in the report have a checkbox. Tick the pages you accept, then:
 - **In `blinkplate open`,** click **Approve selected**. blinkplate adds an empty commit to the current branch with message `chore: approve visual changes` and the trailer, for example `Blinkplate-Approved: home, pricing`. Push it to re-run CI. Only changed pages can be approved, and only from the page `open` served, not from another site.
 - **In a static report,** such as a CI artifact, the page shows the `git commit` command for the ticked pages, with a **Copy command** button. Run it in your checkout.
 
+## Approving in the pull request
+
+With `run --status`, your decision is what blocks or unblocks the merge. blinkplate posts a `blinkplate` commit status on the pull request, and branch protection requires it.
+
+Approve a change and the check turns green; reject it and the check turns red. No capture re-runs and no commit is needed. The setup is in [GitHub Actions](./ci/github-actions.md#approve-in-the-pull-request).
+
+### What each decision does to the merge
+
+| You do | The `blinkplate` check | The merge |
+|---|---|---|
+| Nothing yet, with changes to review | pending: "2 changes await review" | blocked until every change is decided |
+| Approve every changed page | success: "All changes approved" | unblocked |
+| Reject any page | failure: "Rejected: pricing" | blocked until a new push fixes it |
+| Tick both boxes of one page | failure: Reject wins | blocked |
+| Anything, while a page is broken | failure: "Broken: checkout" | blocked until the page is fixed |
+
+The check only blocks the merge when branch protection on `main` requires the `blinkplate` status context. Without that rule, the status is a signal, not a gate.
+
+### An example
+
+1. A pull request changes the home and pricing pages. `run --status --comment` posts the report comment with an Approve and a Reject box per page, and the check shows pending. The Merge button stays disabled.
+2. You open the report, tick **Approve home** and **Approve pricing** in the comment. Within seconds the check turns green and the pull request can merge.
+3. You change your mind about pricing and tick **Reject pricing**. The check turns red: "Rejected: pricing". The merge is blocked again.
+4. The author fixes pricing and pushes. A new run posts fresh, unticked boxes for the new commit, and the check is pending again.
+
+```mermaid
+flowchart LR
+  run["run --status --comment"] --> pending["pending: merge blocked"]
+  pending -->|approve every page| success["success: merge unblocked"]
+  pending -->|reject a page| failure["failure: merge blocked"]
+  success -->|reject a page| failure
+  failure -->|new push| pending
+```
+
+### Where you decide
+
+- **In the pull request comment.** Tick the boxes. The `blinkplate decide` workflow sees the edit and sets the check.
+- **In `blinkplate open`.** Approve and Reject in the bottom panel tick the same boxes and set the check for you. It reads the token from `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token`.
+
+A static report, such as a CI artifact, links to the pull request comment instead of offering buttons. A report made without `--status`, or without a posted comment, keeps the commit trailer flow above.
+
+### Who counts
+
+- Only people with admin, maintain or write access change the check. Ticks from anyone else are ignored.
+- Only blinkplate's own comment counts: one written by a bot, or by someone with write access. A look-alike comment from anyone else is ignored.
+- Ticks on a comment from an older commit are ignored.
+
 ## Broken pages
 
 No rule or person approves a broken page: fix the page, or the check stays red. A console error that isn't yours, such as a browser extension notice, can be ignored with `ignoreConsole`.

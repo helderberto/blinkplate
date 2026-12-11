@@ -38,6 +38,20 @@ describe('upsertComment', () => {
     expect(auth).toEqual(['Bearer ghp_secret']);
   });
 
+  it('returns the id and link of the comment it wrote', async () => {
+    server.use(
+      http.get(LIST, () => HttpResponse.json([])),
+      http.post(LIST, () =>
+        HttpResponse.json({ id: 99, html_url: 'https://github.test/c/99' }, { status: 201 }),
+      ),
+    );
+
+    expect(await upsertComment({ target, body })).toEqual({
+      id: 99,
+      url: 'https://github.test/c/99',
+    });
+  });
+
   it('updates the comment that holds the marker', async () => {
     const patched: unknown[] = [];
     server.use(

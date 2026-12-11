@@ -36,11 +36,20 @@ const stats = (results: readonly Result[]) =>
       `<li class="stat ${state}"><b>${results.filter((result) => result.state === state).length}</b> ${state}<small>${STAT_NOTE[state]}</small></li>`,
   ).join('')}</ul>`;
 
-const verdict = (results: readonly Result[]) => {
-  const { passes, title, reasons } = ciVerdict(results);
-  const note = passes
+const verdictNote = (passes: boolean, options: HtmlOptions) => {
+  if (options.commentUrl !== undefined) {
+    return passes
+      ? 'The blinkplate status is green.'
+      : 'The blinkplate status stays pending or red until each change is decided, so a required status keeps the pull request from merging.';
+  }
+  return passes
     ? 'blinkplate exits with code 0, so the check goes green.'
     : 'blinkplate exits with code 1, so a required check keeps the pull request from merging.';
+};
+
+const verdict = (results: readonly Result[], options: HtmlOptions) => {
+  const { passes, title, reasons } = ciVerdict(results);
+  const note = verdictNote(passes, options);
   return `<section class="verdict ${passes ? 'pass' : 'fail'}" aria-label="CI verdict">
 <p class="verdict-title"><span class="verdict-icon" aria-hidden="true">${passes ? '✓' : '✕'}</span>${title}</p>
 ${reasons.length === 0 ? '' : `<ul>${reasons.map((reason) => `<li>${escape(reason)}</li>`).join('')}</ul>`}
@@ -72,15 +81,20 @@ const choice = (result: Result) => {
 const decide = (result: Result) =>
   `<div class="decide"><p class="impact">${impactOf(result)}</p>${result.state === STATE.changed ? choice(result) : ''}</div>`;
 
+const manual = (options: HtmlOptions) =>
+  options.commentUrl === undefined
+    ? `<div id="manual" hidden><pre><code id="command" tabindex="0"></code></pre>
+<button type="button" id="copy" disabled>Copy command</button></div>`
+    : `<div id="manual" hidden><p>Tick Approve or Reject in the <a href="${escape(options.commentUrl)}">pull request comment</a>. The blinkplate check updates within seconds.</p></div>`;
+
 const toolbar = (
   options: HtmlOptions,
-) => `<section class="approve" aria-labelledby="approve-title" data-trailer="${escape(options.trailer)}" data-message="${escape(APPROVAL_MESSAGE)}">
+) => `<section class="approve" aria-labelledby="approve-title" data-trailer="${escape(options.trailer)}" data-message="${escape(APPROVAL_MESSAGE)}" data-status="${options.commentUrl !== undefined}">
 <h2 id="approve-title">Your decision</h2>
 <p id="progress" class="detail">Approve or reject each changed page. A decision covers the page at every viewport.</p>
 <p id="projection" class="projection"></p>
-<button type="button" id="approve" hidden disabled>Approve selected</button>
-<div id="manual" hidden><pre><code id="command" tabindex="0"></code></pre>
-<button type="button" id="copy" disabled>Copy command</button></div>
+<button type="button" id="approve" hidden disabled>${options.commentUrl === undefined ? 'Approve selected' : 'Submit decisions'}</button>
+${manual(options)}
 <p id="approve-status" role="status"></p></section>`;
 
 const card = (result: Result) => {
@@ -97,6 +111,7 @@ ${broken ? problems(result) : ''}${unchanged ? figure(result.head, 'Page') : ''}
 
 export interface HtmlOptions {
   readonly trailer: string;
+  readonly commentUrl?: string | undefined;
 }
 
 export const renderHtml = (results: readonly Result[], options: HtmlOptions): string => {
@@ -107,7 +122,7 @@ export const renderHtml = (results: readonly Result[], options: HtmlOptions): st
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>blinkplate report</title><style>${REPORT_CSS}</style></head>
 <body><header><div class="brand">${MARK}<h1>blinkplate report</h1></div>
-<p class="lede">Baseline against new version, ${results.length} captures.</p>${verdict(results)}${stats(results)}</header>
+<p class="lede">Baseline against new version, ${results.length} captures.</p>${verdict(results, options)}${stats(results)}</header>
 <main>${attention.map(card).join('\n')}
 ${unchanged.length === 0 ? '' : `<details>\n<summary>${unchanged.length} unchanged</summary>${unchanged.map(card).join('\n')}</details>`}
 ${results.some((result) => result.state === STATE.changed) ? toolbar(options) : ''}</main><script>${REPORT_JS}</script></body></html>

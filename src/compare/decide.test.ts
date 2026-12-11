@@ -80,4 +80,14 @@ describe('exitCodeFor', () => {
     expect(exitCodeFor([result(STATE.unchanged), result(STATE.broken)])).toBe(EXIT.changed);
     expect(exitCodeFor([result(STATE.changed)])).toBe(EXIT.changed);
   });
+
+  it('lets a changed page through when the status gates the merge', () => {
+    expect(exitCodeFor([result(STATE.changed)], { status: true })).toBe(EXIT.ok);
+  });
+
+  it('still fails a broken page when the status gates the merge', () => {
+    expect(exitCodeFor([result(STATE.changed), result(STATE.broken)], { status: true })).toBe(
+      EXIT.changed,
+    );
+  });
 });

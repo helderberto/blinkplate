@@ -16,6 +16,7 @@ export const USAGE = `Usage: blinkplate <command> [options]
 Commands:
   run      Capture the baseline and the new version, then compare them
   comment  Post the report to a GitHub pull request as one sticky comment
+  decide   Set the blinkplate commit status from a ticked pull request comment (issue_comment event)
   open     Serve the last report
   init     Write a config, .gitignore entry and CI file for this project
 
@@ -26,6 +27,7 @@ Options for run:
   --report-url <url> Where the report is hosted: report.md links to it and to the images
   --no-manual        Ignore manual approval: the commit trailer and BLINKPLATE_APPROVED
   --comment          Also post the report to the pull request when GITHUB_TOKEN or GH_TOKEN is set
+  --status           Set the blinkplate commit status instead of failing on unapproved changes; needs GITHUB_TOKEN
 
 Options for comment:
   --pr <number>      Pull request number (default: from GITHUB_EVENT_PATH or BUILDKITE_PULL_REQUEST)

@@ -6,6 +6,8 @@ import { extname, resolve, sep } from 'node:path';
 import { approvePages } from './approve';
 import { TOKEN_HEADER, TOKEN_META } from '@/shared/constants';
 import { SetupError } from '@/shared/errors';
+import { applyDecisions } from '@/status/apply';
+import { readStatusData } from '@/status/data';
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -21,6 +23,7 @@ interface ServeOptions {
   readonly port: number;
   readonly cwd: string;
   readonly trailer: string;
+  readonly env: NodeJS.ProcessEnv;
 }
 
 const fileFor = (root: string, url: string | undefined) => {
@@ -60,13 +63,17 @@ export const serveReport = (options: ServeOptions): Promise<Server> => {
       return;
     }
     const body = await readBody(req).catch(() => null);
-    const outcome = await approvePages({ ...options, dir: root, body }).catch((error: unknown) => ({
+    const status = await readStatusData(root);
+    const decide = status?.target
+      ? applyDecisions({ data: status, body, env: options.env })
+      : approvePages({ ...options, dir: root, body });
+    const outcome = await decide.catch((error: unknown) => ({
       status: 400 as const,
       error: error instanceof Error ? error.message : String(error),
     }));
     send(res, {
       status: outcome.status,
-      body: outcome.status === 200 ? { pages: outcome.pages } : outcome,
+      body: outcome.status === 200 ? { pages: outcome.pages, check: outcome.check } : outcome,
     });
   };
   const server = createServer((req, res) => {

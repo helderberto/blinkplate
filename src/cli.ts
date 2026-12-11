@@ -9,6 +9,7 @@ import { initCommand } from '@/init/init';
 import { serveReport } from '@/report/open';
 import { runCommand } from '@/run/run';
 import { EXIT, USAGE, type ExitCode } from '@/shared/constants';
+import { decideCommand } from '@/status/decide';
 
 interface Writer {
   write: (chunk: string) => boolean;
@@ -32,6 +33,7 @@ const OPTIONS = {
   out: { type: 'string', default: 'blinkplate-report' },
   'report-url': { type: 'string' },
   comment: { type: 'boolean', default: false },
+  status: { type: 'boolean', default: false },
   manual: { type: 'boolean', default: true },
   pr: { type: 'string' },
   port: { type: 'string', default: '4173' },
@@ -80,13 +82,16 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
       env: io.env,
       log,
     });
-    if (values.comment) {
+    if (values.comment && !values.status) {
       await autoComment({ cwd: io.cwd(), out: values.out, pr: values.pr, env: io.env, log });
     }
     return code;
   }
   if (command === 'comment') {
     return commentCommand({ cwd: io.cwd(), out: values.out, pr: values.pr, env: io.env });
+  }
+  if (command === 'decide') {
+    return decideCommand({ env: io.env, log: (line) => io.stdout.write(line) });
   }
   if (command === 'open') {
     const cwd = io.cwd();
@@ -96,6 +101,7 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
       port: Number(values.port),
       cwd,
       trailer: config.approve.trailer,
+      env: io.env,
     });
     io.stdout.write(
       `Report: http://127.0.0.1:${values.port}/ (Ctrl+C to stop). Approvals commit to the current branch.\n`,

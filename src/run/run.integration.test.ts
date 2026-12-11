@@ -2,6 +2,9 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+
 import { EXIT } from '@/shared/constants';
 import { runCommand } from './run';
 import { commitHtml, createSite, git, it, page } from '@/test-support';
@@ -10,9 +13,20 @@ const BASELINE = page('<h1 style="color:#111">Pricing</h1><p>Two plans</p>');
 const RESTYLED = page('<h1 style="color:#c00">Pricing</h1><p>Two plans</p>');
 const BROKEN = page('<h1>Pricing</h1><script>throw new Error("checkout failed")</script>');
 
+const API = 'https://api.example.test';
+const server = setupServer();
+beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
 const run = (
   dir: string,
-  overrides: { manual?: boolean; env?: NodeJS.ProcessEnv; reportUrl?: string } = {},
+  overrides: {
+    manual?: boolean;
+    env?: NodeJS.ProcessEnv;
+    reportUrl?: string;
+    status?: boolean;
+  } = {},
 ) =>
   runCommand({
     cwd: dir,
@@ -22,6 +36,9 @@ const run = (
     manual: overrides.manual ?? true,
     env: overrides.env ?? {},
     reportUrl: overrides.reportUrl,
+    status: overrides.status ?? false,
+    comment: false,
+    pr: '3',
     log: () => true,
   });
 
@@ -112,5 +129,51 @@ describe('runCommand', () => {
     await run(tempDir);
 
     expect(git(tempDir, ['worktree', 'list']).split('\n')).toHaveLength(1);
+  });
+
+  describe('with --status', () => {
+    const env = {
+      GITHUB_TOKEN: 'tok',
+      GITHUB_REPOSITORY: 'acme/web',
+      GITHUB_API_URL: API,
+      GITHUB_SHA: 'abc123',
+    };
+
+    const captureStatuses = () => {
+      const statuses: Record<string, string>[] = [];
+      server.use(
+        http.post(`${API}/repos/acme/web/statuses/abc123`, async ({ request }) => {
+          statuses.push((await request.json()) as Record<string, string>);
+          return HttpResponse.json({}, { status: 201 });
+        }),
+      );
+      return statuses;
+    };
+
+    it('exits 0 on an unapproved change and leaves the gate to a pending status', async ({
+      tempDir,
+    }) => {
+      await onBranch(tempDir, { html: RESTYLED });
+      const statuses = captureStatuses();
+
+      expect(await run(tempDir, { status: true, env })).toBe(EXIT.ok);
+      expect(statuses).toMatchObject([{ state: 'pending', context: 'blinkplate' }]);
+    });
+
+    it('still exits 1 on a broken page and posts a failure', async ({ tempDir }) => {
+      await onBranch(tempDir, { html: BROKEN });
+      const statuses = captureStatuses();
+
+      expect(await run(tempDir, { status: true, env })).toBe(EXIT.changed);
+      expect(statuses).toMatchObject([{ state: 'failure' }]);
+    });
+
+    it('reports a setup error without a token', async ({ tempDir }) => {
+      await onBranch(tempDir, { html: RESTYLED });
+
+      await expect(
+        run(tempDir, { status: true, env: { GITHUB_REPOSITORY: 'acme/web', GITHUB_SHA: 'x' } }),
+      ).rejects.toThrow(/GITHUB_TOKEN/);
+    });
   });
 });

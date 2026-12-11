@@ -2,10 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { renderCommentBody } from './body';
-import { upsertComment } from './github';
+import { upsertComment, type PostedComment } from './github';
 import { resolveTarget } from './target';
 import { EXIT, type ExitCode } from '@/shared/constants';
 import { SetupError } from '@/shared/errors';
+import { readStatusData } from '@/status/data';
+import { renderState } from '@/status/state';
 
 export interface CommentOptions {
   readonly cwd: string;
@@ -17,7 +19,7 @@ export interface CommentOptions {
 const readOrNull = async (path: string): Promise<string | null> =>
   readFile(path, 'utf8').catch(() => null);
 
-export const commentCommand = async (options: CommentOptions): Promise<ExitCode> => {
+export const publishComment = async (options: CommentOptions): Promise<PostedComment> => {
   const eventPath = options.env['GITHUB_EVENT_PATH'];
   const target = resolveTarget({
     env: options.env,
@@ -29,6 +31,18 @@ export const commentCommand = async (options: CommentOptions): Promise<ExitCode>
   if (markdown === null) {
     throw new SetupError(`Report not found: ${reportPath}. Run blinkplate run first.`);
   }
-  await upsertComment({ target, body: renderCommentBody({ markdown, token: target.token }) });
+  const data = await readStatusData(resolve(options.cwd, options.out));
+  return upsertComment({
+    target,
+    body: renderCommentBody({
+      markdown,
+      token: target.token,
+      state: data === null ? undefined : renderState(data),
+    }),
+  });
+};
+
+export const commentCommand = async (options: CommentOptions): Promise<ExitCode> => {
+  await publishComment(options);
   return EXIT.ok;
 };

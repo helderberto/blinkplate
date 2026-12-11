@@ -88,6 +88,10 @@ steps:
 
 Every build waits for someone to unblock it, so use the label unless you want that gate. Keep the install, upload and annotate lines from the first step.
 
+## Approve in the pull request
+
+Run `blinkplate run --base ... --status --comment` in the Buildkite step with a `GITHUB_TOKEN` that has `Pull requests: write` and `Commit statuses: write`. The status is posted from Buildkite on `BUILDKITE_COMMIT`. Buildkite cannot see comment edits, so `decide` still needs the small `issue_comment` workflow on GitHub: see [Approve in the pull request](./github-actions.md#approve-in-the-pull-request). Require the `blinkplate` status context there, not the Buildkite step.
+
 ## Block the merge
 
 Buildkite reports a commit status named `buildkite/<pipeline-slug>` on the pull request. In the branch protection or ruleset of `main`, require that status check. Without it, a red build doesn't stop the merge.

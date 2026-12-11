@@ -61,6 +61,78 @@ gh label create blinkplate-approved --description "Visual changes reviewed"
 
 The workflow listens for `labeled` and `unlabeled`, so adding or removing the label re-runs the job, which then passes or fails with the new approval. To approve named pages instead, use a [commit trailer](../approvals.md).
 
+## Approve in the pull request
+
+Make approving a change as quick as ticking a box. `run --status` posts a `blinkplate` commit status on the pull request head, and a second workflow updates it when someone decides. No capture re-runs and no server is needed.
+
+```mermaid
+sequenceDiagram
+  participant PR as pull_request workflow
+  participant C as PR comment
+  participant R as reviewer
+  participant D as issue_comment workflow
+  PR->>C: report and unticked boxes
+  PR->>PR: status pending
+  R->>C: ticks Approve or Reject
+  C->>D: edited
+  D->>PR: status success or failure
+```
+
+**1. Run on the pull request.** In the [workflow](#workflow), add `statuses: write` to `permissions`:
+
+```yaml
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+```
+
+Then replace the run and comment steps with one:
+
+```yaml
+      - run: pnpm blinkplate run --base "origin/$GITHUB_BASE_REF" --status --comment
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+```
+
+With `--status`:
+
+- The status goes on the pull request head sha, not the merge commit that `GITHUB_SHA` holds (on Buildkite it is `BUILDKITE_COMMIT`).
+- A broken page sets `failure` and exits 1. Changed pages that nobody approved set `pending` and exit 0, because the status gates the merge. A setup error exits 2.
+- The status links to the pull request comment, or to `--report-url` when there is no comment.
+- The comment gets an `Approve <page>` and a `Reject <page>` box per changed page.
+
+**2. Decide on a comment edit.** Add `.github/workflows/blinkplate-decide.yml`:
+
+```yaml
+name: blinkplate decide
+
+on:
+  issue_comment:
+    types: [edited]
+
+permissions:
+  statuses: write
+
+jobs:
+  decide:
+    if: github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - run: npx blinkplate decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+```
+
+`issue_comment` workflows run from the default branch with a write token, so this job must never check out or run code from the pull request, and has no checkout step. `decide` reads only the event file, and does nothing unless:
+
+- the comment holds the blinkplate state marker;
+- the comment was written by a bot, or by someone with write access;
+- the editor has admin, maintain or write access to the repository;
+- the marker commit is still the pull request head.
+
+**3. Require the status.** In the branch protection of `main`, require the `blinkplate` status context instead of the job (see [Make it a required check](#make-it-a-required-check)). The check then stays pending until every change is decided.
+
 ## Make it a required check
 
 Without this step, a red check doesn't block the merge. In the branch protection or ruleset of `main`, require the status check `blinkplate`, the job name. The check must have run once before GitHub lists it.

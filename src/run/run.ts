@@ -12,6 +12,7 @@ import { writeReport } from '@/report/report';
 import { renderMarkdown } from '@/report/report-md';
 import { captureSide } from '@/capture/side';
 import { SIDE } from '@/shared/types';
+import { publishStatus } from '@/status/publish';
 
 export interface RunOptions {
   readonly cwd: string;
@@ -20,6 +21,9 @@ export interface RunOptions {
   readonly out: string;
   readonly manual: boolean;
   readonly reportUrl?: string | undefined;
+  readonly status: boolean;
+  readonly comment: boolean;
+  readonly pr?: string | undefined;
   readonly env: NodeJS.ProcessEnv;
   readonly log: (line: string) => boolean;
 }
@@ -76,7 +80,10 @@ ${renderMarkdown(results, { reportUrl: options.reportUrl })}
 Report: ${relative(options.cwd, outDir)}/
 `,
     );
-    return exitCodeFor(results);
+    if (options.status) {
+      await publishStatus({ ...options, results, trailer: config.approve.trailer });
+    }
+    return exitCodeFor(results, { status: options.status });
   } finally {
     removeWorktree({ cwd: options.cwd, dir: worktree });
   }

@@ -6,6 +6,7 @@ import { setupServer } from 'msw/node';
 
 import { commentCommand } from './comment';
 import { MARKER } from './body';
+import { writeStatusData } from '@/status/data';
 import { EXIT } from '@/shared/constants';
 import { it } from '@/test-support';
 
@@ -54,5 +55,29 @@ describe('commentCommand', () => {
     await expect(
       commentCommand({ cwd: tempDir, out: 'blinkplate-report', pr: '1', env: {} }),
     ).rejects.toThrow(/GITHUB_TOKEN/);
+  });
+
+  it('adds the decision checklist and state marker when the report has status data', async ({
+    tempDir,
+  }) => {
+    await mkdir(join(tempDir, 'blinkplate-report'));
+    await writeFile(join(tempDir, 'blinkplate-report', 'report.md'), '## blinkplate\n');
+    await writeStatusData({
+      dir: join(tempDir, 'blinkplate-report'),
+      data: { sha: 'abc', pages: ['home'], broken: [], target: null },
+    });
+    const posted: { body: string }[] = [];
+    server.use(
+      http.get(`${API}/repos/acme/web/issues/3/comments`, () => HttpResponse.json([])),
+      http.post(`${API}/repos/acme/web/issues/3/comments`, async ({ request }) => {
+        posted.push((await request.json()) as { body: string });
+        return HttpResponse.json({ id: 1 }, { status: 201 });
+      }),
+    );
+
+    await commentCommand({ cwd: tempDir, out: 'blinkplate-report', pr: '3', env });
+
+    expect(posted[0]?.body).toContain('- [ ] Approve home\n- [ ] Reject home');
+    expect(posted[0]?.body).toContain('<!-- blinkplate:state {"sha":"abc"');
   });
 });

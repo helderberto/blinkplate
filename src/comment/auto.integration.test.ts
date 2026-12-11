@@ -62,4 +62,24 @@ describe('autoComment', () => {
 
     expect(lines.join('')).toMatch(/Comment failed.*403/);
   });
+
+  it('returns the posted comment so a status can link to it', async ({ tempDir }) => {
+    await writeReportMd(tempDir);
+    server.use(
+      http.get(`${API}/repos/acme/web/issues/2/comments`, () => HttpResponse.json([])),
+      http.post(`${API}/repos/acme/web/issues/2/comments`, () =>
+        HttpResponse.json({ id: 9, html_url: 'https://github.test/c/9' }, { status: 201 }),
+      ),
+    );
+
+    const posted = await autoComment({
+      cwd: tempDir,
+      out: 'blinkplate-report',
+      pr: '2',
+      env,
+      log: collect().log,
+    });
+
+    expect(posted).toEqual({ id: 9, url: 'https://github.test/c/9' });
+  });
 });

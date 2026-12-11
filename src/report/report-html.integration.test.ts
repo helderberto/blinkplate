@@ -121,7 +121,13 @@ describe('report page', () => {
     await writeFile(join(report, 'result.json'), JSON.stringify([changed]));
     await writeFile(join(report, 'index.html'), renderHtml([changed], OPTIONS));
     const port = await freePort();
-    const server = await serveReport({ dir: report, port, cwd: tempDir, trailer: OPTIONS.trailer });
+    const server = await serveReport({
+      dir: report,
+      port,
+      cwd: tempDir,
+      trailer: OPTIONS.trailer,
+      env: {},
+    });
     const browser = await chromium.launch();
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${port}/`);
@@ -147,7 +153,13 @@ describe('report page', () => {
     await writeFile(join(report, 'result.json'), JSON.stringify([]));
     await writeFile(join(report, 'index.html'), renderHtml([changed], OPTIONS));
     const port = await freePort();
-    const server = await serveReport({ dir: report, port, cwd: tempDir, trailer: OPTIONS.trailer });
+    const server = await serveReport({
+      dir: report,
+      port,
+      cwd: tempDir,
+      trailer: OPTIONS.trailer,
+      env: {},
+    });
     const browser = await chromium.launch();
     const page = await browser.newPage();
     await page.goto(`http://127.0.0.1:${port}/`);
