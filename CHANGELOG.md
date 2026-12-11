@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-11
+
 ### Changed
 
 - The HTML report is now a review screen. A sidebar lists each page once, grouped broken, changed, approved and unchanged, with state filters and a name search. The main pane shows one page at a time with viewport tabs, and compare modes Diff, New, Baseline, Side by side, Slider and Blink. Approve and Reject sit next to the images, and the decision bar at the bottom no longer covers them. Keyboard shortcuts: `j`/`k`, `a`, `r`, `1` to `6`, `v` and `?`. The report uses the Overlap brand colours in light and dark, loads no fonts or scripts from outside, and loads only the images of the page you view.
@@ -79,7 +81,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blinkplate open` serves the last report.
 - Exit codes: 0 when nothing changed or every change is approved, 1 for a broken page or an unapproved change, 2 for a setup error.
 
-[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.8.0...HEAD
+[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/helderberto/blinkplate/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/helderberto/blinkplate/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/helderberto/blinkplate/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/helderberto/blinkplate/compare/v0.5.0...v0.6.0
