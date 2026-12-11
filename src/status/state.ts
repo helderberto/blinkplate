@@ -24,7 +24,16 @@ export const renderState = ({ sha, pages, broken }: CommentState): string => {
     `- [ ] ${box('Reject', page)}`,
   ]);
   const json = JSON.stringify({ sha, pages, broken }).replaceAll('>', '\\u003e');
-  return [...checklist, '', `<!-- blinkplate:state ${json} -->`, ''].join('\n');
+  const heading =
+    pages.length === 0
+      ? []
+      : [
+          '### Your decision',
+          '',
+          'Tick one box per changed page. The blinkplate check updates within seconds.',
+          '',
+        ];
+  return [...heading, ...checklist, '', `<!-- blinkplate:state ${json} -->`, ''].join('\n');
 };
 
 export const parseState = (body: string): CommentState | null => {

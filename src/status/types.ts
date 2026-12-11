@@ -19,3 +19,16 @@ export interface CommentState {
   readonly pages: readonly string[];
   readonly broken: readonly string[];
 }
+
+export interface StatusTarget {
+  readonly owner: string;
+  readonly repo: string;
+  readonly pr: number;
+  readonly apiUrl: string;
+  readonly commentId: number;
+  readonly commentUrl: string;
+}
+
+export interface StatusData extends CommentState {
+  readonly target: StatusTarget | null;
+}

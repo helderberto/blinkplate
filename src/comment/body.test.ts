@@ -13,4 +13,14 @@ describe('renderCommentBody', () => {
     expect(body).not.toContain('ghp_secret');
     expect(body).toContain('***');
   });
+
+  it('puts the decision checklist after the report', () => {
+    expect(
+      renderCommentBody({
+        markdown: '## blinkplate\n',
+        token: 'tok',
+        state: '- [ ] Approve home\n',
+      }),
+    ).toBe(`${MARKER}\n## blinkplate\n\n- [ ] Approve home\n`);
+  });
 });
