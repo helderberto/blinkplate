@@ -2,6 +2,7 @@ savePrefix: ''
 
 allowBuilds:
   lefthook: false
+  msw: false
 
 # Our own shared configs, from helderberto/coding-standards, install as soon as they're published.
 minimumReleaseAgeExclude:

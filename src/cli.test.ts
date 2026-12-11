@@ -66,4 +66,11 @@ describe('runCli', () => {
     expect(await runCli(['run', '--base', 'main'], io)).toBe(EXIT.error);
     expect(err.join('')).toBe('blinkplate: Config not found: /nowhere/blinkplate.config.json\n');
   });
+
+  it('reports a missing token for comment as a setup error', async () => {
+    const { io, err } = capture();
+
+    expect(await runCli(['comment', '--pr', '1'], io)).toBe(EXIT.error);
+    expect(err.join('')).toContain('GITHUB_TOKEN');
+  });
 });

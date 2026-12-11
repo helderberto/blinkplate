@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { commentCommand } from '@/comment/comment';
 import { loadConfig } from '@/config/config';
 import { serveReport } from '@/report/open';
 import { runCommand } from '@/run/run';
@@ -29,6 +30,7 @@ const OPTIONS = {
   out: { type: 'string', default: 'blinkplate-report' },
   'report-url': { type: 'string' },
   manual: { type: 'boolean', default: true },
+  pr: { type: 'string' },
   port: { type: 'string', default: '4173' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
@@ -71,6 +73,9 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
       env: io.env,
       log,
     });
+  }
+  if (command === 'comment') {
+    return commentCommand({ cwd: io.cwd(), out: values.out, pr: values.pr, env: io.env });
   }
   if (command === 'open') {
     const cwd = io.cwd();
