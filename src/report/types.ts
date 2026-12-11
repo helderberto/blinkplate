@@ -6,5 +6,5 @@ export interface ApproveOptions {
 }
 
 export type Outcome =
-  | { readonly status: 200; readonly pages: readonly string[] }
+  | { readonly status: 200; readonly pages: readonly string[]; readonly check?: string }
   | { readonly status: 400; readonly error: string };

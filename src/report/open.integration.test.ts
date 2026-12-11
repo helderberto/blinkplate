@@ -1,10 +1,21 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+
 import { serveReport } from './open';
+import { writeStatusData } from '@/status/data';
+import { renderState } from '@/status/state';
 import { commitHtml, createSite, freePort, git, it, page } from '@/test-support';
 import { TOKEN_HEADER } from '@/shared/constants';
 import { STATE, type Result } from '@/shared/types';
+
+const API = 'https://api.example.test';
+const github = setupServer();
+beforeAll(() => github.listen({ onUnhandledRequest: 'bypass' }));
+afterEach(() => github.resetHandlers());
+afterAll(() => github.close());
 
 const result = (name: string, state: Result['state']): Result => ({
   page: name,
@@ -18,7 +29,7 @@ const result = (name: string, state: Result['state']): Result => ({
   diff: null,
 });
 
-const start = async (tempDir: string) => {
+const start = async (tempDir: string, env: NodeJS.ProcessEnv = {}) => {
   await createSite({ dir: tempDir, html: page('base') });
   git(tempDir, ['config', 'user.name', 'Test']);
   git(tempDir, ['config', 'user.email', 'test@example.com']);
@@ -36,6 +47,7 @@ const start = async (tempDir: string) => {
     port,
     cwd: tempDir,
     trailer: 'Blinkplate-Approved',
+    env,
   });
   const url = `http://127.0.0.1:${port}`;
   const html = await (await fetch(`${url}/`)).text();
@@ -58,7 +70,7 @@ describe('serveReport', () => {
     await writeFile(join(tempDir, 'index.html'), '<h1>report</h1>');
     const port = await freePort();
 
-    const server = await serveReport({ dir: tempDir, port, cwd: tempDir, trailer: 'T' });
+    const server = await serveReport({ dir: tempDir, port, cwd: tempDir, trailer: 'T', env: {} });
     const index = await fetch(`http://127.0.0.1:${port}/`);
     const outside = await fetch(`http://127.0.0.1:${port}/..%2f..%2fetc%2fpasswd`);
     server.close();
@@ -134,5 +146,45 @@ describe('serveReport', () => {
     server.close();
 
     expect(response.status).toBe(404);
+  });
+
+  describe('when the report was made with --status', () => {
+    const data = {
+      sha: 'sha1',
+      pages: ['home'],
+      broken: [],
+      target: {
+        owner: 'acme',
+        repo: 'web',
+        pr: 3,
+        apiUrl: API,
+        commentId: 5,
+        commentUrl: 'https://github.test/c/5',
+      },
+    };
+
+    it('ticks the comment and sets the status instead of committing', async ({ tempDir }) => {
+      const { server, url, token } = await start(tempDir, { GITHUB_TOKEN: 'tok' });
+      await writeStatusData({ dir: join(tempDir, 'blinkplate-report'), data });
+      const before = git(tempDir, ['rev-parse', 'HEAD']);
+      const statuses: unknown[] = [];
+      github.use(
+        http.get(`${API}/repos/acme/web/issues/comments/5`, () =>
+          HttpResponse.json({ id: 5, body: renderState(data), html_url: 'u' }),
+        ),
+        http.patch(`${API}/repos/acme/web/issues/comments/5`, () => HttpResponse.json({})),
+        http.post(`${API}/repos/acme/web/statuses/sha1`, async ({ request }) => {
+          statuses.push(await request.json());
+          return HttpResponse.json({}, { status: 201 });
+        }),
+      );
+
+      const response = await post(url, { token, body: { pages: ['home'] } });
+      server.close();
+
+      expect(response.status).toBe(200);
+      expect(statuses).toMatchObject([{ state: 'success', context: 'blinkplate' }]);
+      expect(git(tempDir, ['rev-parse', 'HEAD'])).toBe(before);
+    });
   });
 });

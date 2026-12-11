@@ -57,7 +57,7 @@ describe('runCli', () => {
     const { io, err } = capture();
 
     expect(await runCli(['decide'], io)).toBe(EXIT.error);
-    expect(err.join('')).toContain('GITHUB_EVENT_PATH');
+    expect(err.join('')).toContain('GITHUB_EVENT_PATH is not set');
   });
 
   it('asks for --base before running', async () => {

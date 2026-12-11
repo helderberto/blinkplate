@@ -101,6 +101,7 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
       port: Number(values.port),
       cwd,
       trailer: config.approve.trailer,
+      env: io.env,
     });
     io.stdout.write(
       `Report: http://127.0.0.1:${values.port}/ (Ctrl+C to stop). Approvals commit to the current branch.\n`,
