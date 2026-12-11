@@ -25,6 +25,7 @@ blinkplate compares the baseline (the base branch) with the new version (the pul
 - Vitest globals are on: don't import `describe`, `it`, `expect` or `vi`, except `it` from `@/test-support`.
 - Exit codes come from `EXIT` in `src/shared/constants.ts`: `ok` 0, `changed` 1 (a broken page or an unapproved change), `error` 2 (setup error). Throw `SetupError` for anything the user must fix before a run can work.
 - Capture follows Playwright's guidance: wait on events and locators, never on time; pin the browser settings both sides share.
+- When types make a file large, move them to a `types.ts` in the module folder and import them from there.
 - No mutation, no enums, named exports only, at most two parameters, braces on every `if`.
 
 ## Commits and releases

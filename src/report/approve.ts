@@ -3,17 +3,7 @@ import { join } from 'node:path';
 
 import { commitApproval } from '@/git/git';
 import { STATE, type Result } from '@/shared/types';
-
-interface ApproveOptions {
-  readonly cwd: string;
-  readonly dir: string;
-  readonly trailer: string;
-  readonly body: unknown;
-}
-
-type Outcome =
-  | { readonly status: 200; readonly pages: readonly string[] }
-  | { readonly status: 400; readonly error: string };
+import type { ApproveOptions, Outcome } from './types';
 
 const requestedPages = (body: unknown): readonly string[] | null => {
   const pages = (body as { pages?: unknown } | null)?.pages;
