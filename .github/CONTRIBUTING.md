@@ -18,16 +18,16 @@ The hooks format and lint on commit, and run typecheck and the changed tests bef
 ## Make a change
 
 1. **Open an issue first** for anything bigger than a small fix, so we agree on the change before you build it.
-2. **Read [AGENTS.md](./AGENTS.md).** It holds the conventions every change follows, and coding agents read it too.
+2. **Read [AGENTS.md](../AGENTS.md).** It holds the conventions every change follows, and coding agents read it too.
 3. **Write the test first.** Watch it fail, then make it pass.
-4. **Add a changelog entry** for anything a user would notice, under `## [Unreleased]` in [CHANGELOG.md](./CHANGELOG.md). Write it for that user, in the section that fits: the section picks the next version.
-5. **Update the docs** the change touches. A decision that's hard to reverse gets an ADR in [docs/adr/](./docs/adr/).
+4. **Add a changelog entry** for anything a user would notice, under `## [Unreleased]` in [CHANGELOG.md](../CHANGELOG.md). Write it for that user, in the section that fits: the section picks the next version.
+5. **Update the docs** the change touches. A decision that's hard to reverse gets an ADR in [docs/adr/](../docs/adr/).
 6. **Commit** in [conventional commits](https://www.conventionalcommits.org).
 7. **Open a pull request.** The template has a short checklist, and CI runs typecheck, lint, format, tests and build.
 
 ## Releases
 
-You don't cut them. A merge to main releases whatever `[Unreleased]` lists: see [Releasing](./docs/releasing.md).
+You don't cut them. A merge to main releases whatever `[Unreleased]` lists: see [Releasing](../docs/releasing.md).
 
 ## Security problems
 

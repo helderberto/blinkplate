@@ -137,7 +137,7 @@ pnpm test
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md). Report security problems privately: [SECURITY.md](./SECURITY.md).
+See [CONTRIBUTING.md](./.github/CONTRIBUTING.md). Report security problems privately: [SECURITY.md](./.github/SECURITY.md).
 
 ## License
 
