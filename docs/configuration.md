@@ -41,12 +41,55 @@ The config is read from the new version and used for both sides, so the baseline
 | `pages` | required | Pages to capture: `name` (letters, digits, `-` and `_`, unique), `path` (starts with `/`), optional `mask` and `waitFor`. |
 | `pages[].mask` | `[]` | CSS selectors whose elements are painted over before the screenshot, such as clocks or ads. |
 | `pages[].waitFor` | none | CSS selector that must be visible before the screenshot, for content that loads after the `load` event. |
+| `pages[].auth` | `true` | Set `false` to capture the page signed out, such as the login page. Only matters when `auth` is set. |
+| `auth` | none | `{ "script": "<path>" }`: an ES module, relative to the config file, that signs in. See [Logged-in pages](#logged-in-pages). |
 | `viewports` | desktop 1280×800, mobile 390×844 | Sizes to capture each page at: `name`, `width`, `height`. |
 | `ignoreConsole` | `[]` | Regular expressions. A console error matching one isn't a problem. |
 | `fixedTime` | none | ISO date and time. Pins `Date` in the page, so pages that show today's date render the same on both sides. |
 | `approve.maxDiffRatio` | `0` | Share of pixels, from 0 to 1, that may change without approval. |
 | `approve.pages` | `[]` | Page names whose changes are always approved. |
 | `approve.trailer` | `Blinkplate-Approved` | Commit trailer that approves the branch's changes by hand. |
+
+## Logged-in pages
+
+Set `auth` to capture pages behind a login. The script's default export gets Playwright's `page` and the app's `baseUrl`, and signs in. `.mjs`, `.js` and `.ts` work.
+
+```json
+{
+  "auth": { "script": "blinkplate.auth.mjs" },
+  "pages": [
+    { "name": "login", "path": "/login", "auth": false },
+    { "name": "dashboard", "path": "/dashboard", "mask": ["[data-testid=last-login]"] }
+  ]
+}
+```
+
+```js
+// blinkplate.auth.mjs
+export default async ({ page, baseUrl }) => {
+  await page.goto(new URL('/login', baseUrl).href);
+  await page.getByLabel('Email').fill(process.env.BLINKPLATE_EMAIL);
+  await page.getByLabel('Password').fill(process.env.BLINKPLATE_PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL('**/dashboard');
+};
+```
+
+Each side runs its own server, so blinkplate signs in once per side:
+
+```mermaid
+flowchart LR
+  A[Server answers] --> B[Run auth script]
+  B --> C[Save session in memory]
+  C --> D[Each signed-in page starts with the session]
+```
+
+A script that throws or runs past 60 seconds fails the run with exit code 2, naming the side and the script. Pages with `"auth": false` start with no session. The session is never written to disk, so it can't be committed.
+
+- Use a seeded test user, the same on both sides.
+- Read credentials from environment variables. Never hard-code secrets in the script or the config.
+- Wait for something that proves the sign-in worked, such as `waitForURL` or a locator, never a fixed time.
+- Mask user-specific data, such as the user's name or last login, with `mask`.
 
 ## What is pinned
 
