@@ -9,6 +9,7 @@ import { initCommand } from '@/init/init';
 import { serveReport } from '@/report/open';
 import { runCommand } from '@/run/run';
 import { EXIT, USAGE, type ExitCode } from '@/shared/constants';
+import { decideCommand } from '@/status/decide';
 
 interface Writer {
   write: (chunk: string) => boolean;
@@ -88,6 +89,9 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
   }
   if (command === 'comment') {
     return commentCommand({ cwd: io.cwd(), out: values.out, pr: values.pr, env: io.env });
+  }
+  if (command === 'decide') {
+    return decideCommand({ env: io.env, log: (line) => io.stdout.write(line) });
   }
   if (command === 'open') {
     const cwd = io.cwd();

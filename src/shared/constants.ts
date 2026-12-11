@@ -16,6 +16,7 @@ export const USAGE = `Usage: blinkplate <command> [options]
 Commands:
   run      Capture the baseline and the new version, then compare them
   comment  Post the report to a GitHub pull request as one sticky comment
+  decide   Set the blinkplate commit status from a ticked pull request comment (issue_comment event)
   open     Serve the last report
   init     Write a config, .gitignore entry and CI file for this project
 

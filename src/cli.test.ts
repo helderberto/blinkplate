@@ -53,6 +53,13 @@ describe('runCli', () => {
     expect(err.join('')).toContain('--bse');
   });
 
+  it('runs decide and needs the event file', async () => {
+    const { io, err } = capture();
+
+    expect(await runCli(['decide'], io)).toBe(EXIT.error);
+    expect(err.join('')).toContain('GITHUB_EVENT_PATH');
+  });
+
   it('asks for --base before running', async () => {
     const { io, err } = capture();
 
