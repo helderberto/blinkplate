@@ -1,0 +1,10 @@
+extends:
+  - node_modules/@helderberto/lefthook-config/lefthook.yml
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: typecheck
+      run: pnpm typecheck
+    - name: test
+      run: pnpm test:changed

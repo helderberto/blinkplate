@@ -1,0 +1,9 @@
+{
+  "extends": "@helderberto/tsconfig/node-bundled-app",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "*.config.ts"]
+}

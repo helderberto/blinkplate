@@ -1,0 +1,6 @@
+node_modules/
+dist/
+coverage/
+blinkplate-report/
+.sandwright/worktrees/
+.claude/worktrees/
