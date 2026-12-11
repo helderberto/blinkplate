@@ -208,8 +208,8 @@ importers:
         specifier: 0.1.1
         version: 0.1.1(prettier@3.10.2)
       '@helderberto/release':
-        specifier: 0.1.1
-        version: 0.1.1
+        specifier: 0.1.2
+        version: 0.1.2
       '@helderberto/tsconfig':
         specifier: 0.2.0
         version: 0.2.0(typescript@6.0.3)
@@ -460,8 +460,8 @@ packages:
     peerDependencies:
       prettier: '>=3.0.0'
 
-  '@helderberto/release@0.1.1':
-    resolution: {integrity: sha512-DWm8E6k05GkmVvpCXLNPUiwLZWjZuWOOtrtvmdK+P38v38efHJwG+KK7nQkcv490gpvcggaQCc5Opb5dBTgosw==}
+  '@helderberto/release@0.1.2':
+    resolution: {integrity: sha512-JXs1TXhcCGh3UFeVwQ1RrGEWUB4Od1q+Rw34bPhrwuuQYSYWZZW+dEdns7bumqVHjGXzrEMcfJWOSYF5bQh4yA==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2424,7 +2424,7 @@ snapshots:
     dependencies:
       prettier: 3.10.2
 
-  '@helderberto/release@0.1.1': {}
+  '@helderberto/release@0.1.2': {}
 
   '@helderberto/tsconfig@0.2.0(typescript@6.0.3)':
     dependencies:

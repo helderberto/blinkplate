@@ -53,7 +53,7 @@
     "@helderberto/eslint-config": "0.6.1",
     "@helderberto/lefthook-config": "0.1.1",
     "@helderberto/prettier-config": "0.1.1",
-    "@helderberto/release": "0.1.1",
+    "@helderberto/release": "0.1.2",
     "@helderberto/tsconfig": "0.2.0",
     "@helderberto/vitest-config": "0.2.0",
     "@types/node": "26.6.11",
