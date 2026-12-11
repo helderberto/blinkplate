@@ -81,7 +81,7 @@ Report: ${relative(options.cwd, outDir)}/
 `,
     );
     if (options.status) {
-      await publishStatus({ ...options, results });
+      await publishStatus({ ...options, results, trailer: config.approve.trailer });
     }
     return exitCodeFor(results, { status: options.status });
   } finally {

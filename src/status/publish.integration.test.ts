@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -76,6 +77,7 @@ const publish = async (
     pr: undefined,
     comment,
     reportUrl: 'https://reports.test/pr-3',
+    trailer: 'Blinkplate-Approved',
     env: env(tempDir),
     log: () => true,
   });
@@ -108,6 +110,25 @@ describe('publishStatus', () => {
       pages: ['home', 'about'],
       target: { owner: 'acme', repo: 'web', pr: 3, commentId: 8, apiUrl: API },
     });
+  });
+
+  it('rewrites the report so a static copy links to the comment', async ({ tempDir }) => {
+    const outDir = await setup(tempDir);
+    mockGitHub();
+
+    await publish(tempDir, { results: [result('home', STATE.changed)] });
+
+    const html = await readFile(join(outDir, 'index.html'), 'utf8');
+    expect(html).toContain('<a href="https://github.test/c/8">pull request comment</a>');
+  });
+
+  it('leaves the report alone when there is no comment to link', async ({ tempDir }) => {
+    const outDir = await setup(tempDir);
+    mockGitHub();
+
+    await publish(tempDir, { results: [result('home', STATE.changed)], comment: false });
+
+    expect(existsSync(join(outDir, 'index.html'))).toBe(false);
   });
 
   it('fails the status on a broken page', async ({ tempDir }) => {
@@ -156,6 +177,7 @@ describe('publishStatus', () => {
         pr: '3',
         comment: false,
         reportUrl: undefined,
+        trailer: 'Blinkplate-Approved',
         env: { GITHUB_REPOSITORY: 'acme/web', GITHUB_SHA: 'x' },
         log: () => true,
       }),

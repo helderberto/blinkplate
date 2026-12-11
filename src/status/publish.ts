@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { autoComment } from '@/comment/auto';
 import { resolveTarget } from '@/comment/target';
+import { writeReport } from '@/report/report';
 import { STATE, type Result, type State } from '@/shared/types';
 import { writeStatusData } from './data';
 import { postStatus } from './github';
@@ -16,6 +17,7 @@ interface PublishOptions {
   readonly pr?: string | undefined;
   readonly comment: boolean;
   readonly reportUrl?: string | undefined;
+  readonly trailer: string;
   readonly env: NodeJS.ProcessEnv;
   readonly log: (line: string) => boolean;
 }
@@ -47,6 +49,13 @@ export const publishStatus = async (options: PublishOptions): Promise<void> => {
         ...base,
         target: { owner, repo, pr, apiUrl, commentId: posted.id, commentUrl: posted.url },
       },
+    });
+    await writeReport({
+      outDir: dir,
+      results,
+      trailer: options.trailer,
+      reportUrl: options.reportUrl,
+      commentUrl: posted.url,
     });
   }
   const outcome = outcomeOf({ ...base, approved: [], rejected: [] });
