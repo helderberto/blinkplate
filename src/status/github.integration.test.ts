@@ -39,6 +39,26 @@ describe('postStatus', () => {
     ]);
   });
 
+  it('posts the named context for a named run', async () => {
+    const posted: Record<string, string>[] = [];
+    server.use(
+      http.post(`${API}/repos/acme/web/statuses/abc`, async ({ request }) => {
+        posted.push((await request.json()) as Record<string, string>);
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+
+    await postStatus({
+      target,
+      sha: 'abc',
+      name: 'web',
+      outcome: { state: 'success', description: 'ok' },
+      targetUrl: undefined,
+    });
+
+    expect(posted[0]).toMatchObject({ context: 'blinkplate/web' });
+  });
+
   it('omits the link when there is none and trims the description to 140 characters', async () => {
     const posted: Record<string, string>[] = [];
     server.use(

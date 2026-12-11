@@ -14,6 +14,22 @@ describe('reviewHintFrom', () => {
     ).toBe('Or review it locally: `npx blinkplate review https://github.com/acme/web/pull/12`');
   });
 
+  it('adds --name for a named run', () => {
+    expect(
+      reviewHintFrom({
+        env: {
+          GITHUB_SERVER_URL: 'https://github.com',
+          GITHUB_REPOSITORY: 'acme/web',
+          GITHUB_RUN_ID: '7',
+        },
+        pr: 12,
+        name: 'web',
+      }),
+    ).toBe(
+      'Or review it locally: `npx blinkplate review https://github.com/acme/web/pull/12 --name web`',
+    );
+  });
+
   it('gives no hint on GitHub without a pull request', () => {
     expect(
       reviewHintFrom({

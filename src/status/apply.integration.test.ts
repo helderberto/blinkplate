@@ -49,6 +49,15 @@ const mockComment = (body: string) => {
 };
 
 describe('applyDecisions', () => {
+  it('sets the named context for a named report', async () => {
+    const named = { ...data, name: 'web' };
+    const { statuses } = mockComment(`report\n${renderState(named)}`);
+
+    await applyDecisions({ data: named, body: { pages: ['home'], rejected: [] }, env });
+
+    expect(statuses).toMatchObject([{ body: { context: 'blinkplate/web' } }]);
+  });
+
   it('ticks the boxes and sets the check from the same outcome as decide', async () => {
     const { patched, statuses } = mockComment(`report\n${renderState(data)}`);
 

@@ -50,7 +50,7 @@ export const applyDecisions = async ({ data, body, env }: ApplyOptions): Promise
     broken: data.broken,
     ...parseTicks({ body: ticked, pages: data.pages }),
   });
-  await postStatus({ target, sha: data.sha, outcome, targetUrl: comment.url });
+  await postStatus({ target, sha: data.sha, outcome, name: data.name, targetUrl: comment.url });
   return {
     status: 200,
     pages: [...approve, ...reject],

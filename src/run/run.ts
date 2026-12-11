@@ -26,6 +26,7 @@ export interface RunOptions {
   readonly reportUrl?: string | undefined;
   readonly status: boolean;
   readonly comment: boolean;
+  readonly name?: string | undefined;
   readonly pr?: string | undefined;
   readonly env: NodeJS.ProcessEnv;
   readonly log: (line: string) => boolean;
@@ -81,7 +82,12 @@ export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
     const markdown = {
       reportUrl: options.reportUrl,
       runUrl: runUrlFrom(options.env),
-      review: reviewHintFrom({ env: options.env, pr: await currentPr(options) }),
+      review: reviewHintFrom({
+        env: options.env,
+        pr: await currentPr(options),
+        name: options.name,
+      }),
+      name: options.name,
     };
     await writeReport({ outDir, results, trailer: config.approve.trailer, ...markdown });
     options.log(

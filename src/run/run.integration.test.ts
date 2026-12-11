@@ -26,6 +26,7 @@ const run = (
     env?: NodeJS.ProcessEnv;
     reportUrl?: string;
     status?: boolean;
+    name?: string;
   } = {},
 ) =>
   runCommand({
@@ -37,6 +38,7 @@ const run = (
     env: overrides.env ?? {},
     reportUrl: overrides.reportUrl,
     status: overrides.status ?? false,
+    name: overrides.name,
     comment: false,
     pr: '3',
     log: () => true,
@@ -144,6 +146,28 @@ describe('runCommand', () => {
 
     expect(await run(app)).toBe(EXIT.ok);
     expect(await report(app)).toContain('0 broken, 0 changed, 0 approved, 1 unchanged');
+  });
+
+  it('names the report heading and the status check with --name', async ({ tempDir }) => {
+    await onBranch(tempDir, { html: RESTYLED });
+    const statuses: Record<string, string>[] = [];
+    server.use(
+      http.post(`${API}/repos/acme/web/statuses/abc123`, async ({ request }) => {
+        statuses.push((await request.json()) as Record<string, string>);
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const env = {
+      GITHUB_TOKEN: 'tok',
+      GITHUB_REPOSITORY: 'acme/web',
+      GITHUB_API_URL: API,
+      GITHUB_SHA: 'abc123',
+    };
+
+    await run(tempDir, { name: 'web', status: true, env });
+
+    expect(await report(tempDir)).toMatch(/^## blinkplate: web\n/);
+    expect(statuses).toMatchObject([{ context: 'blinkplate/web' }]);
   });
 
   describe('with --status', () => {

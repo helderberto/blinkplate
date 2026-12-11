@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolveTarget } from '@/comment/target';
 import { EXIT, type ExitCode } from '@/shared/constants';
 import { SetupError } from '@/shared/errors';
+import { contextFor } from '@/shared/name';
 import { canDecide, headShaOf, postStatus } from './github';
 import { outcomeOf } from './outcome';
 import { parseState, parseTicks } from './state';
@@ -58,7 +59,13 @@ export const decideCommand = async ({ env, log }: DecideOptions): Promise<ExitCo
     broken: state.broken,
     ...parseTicks({ body: comment.body, pages: state.pages }),
   });
-  await postStatus({ target, sha: state.sha, outcome, targetUrl: comment.html_url });
-  log(`Status blinkplate: ${outcome.state}, ${outcome.description}\n`);
+  await postStatus({
+    target,
+    sha: state.sha,
+    outcome,
+    name: state.name,
+    targetUrl: comment.html_url,
+  });
+  log(`Status ${contextFor(state.name)}: ${outcome.state}, ${outcome.description}\n`);
   return EXIT.ok;
 };

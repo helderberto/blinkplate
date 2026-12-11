@@ -6,6 +6,7 @@ import { upsertComment, type PostedComment } from './github';
 import { resolveTarget } from './target';
 import { EXIT, type ExitCode } from '@/shared/constants';
 import { SetupError } from '@/shared/errors';
+import { markerFor } from '@/shared/name';
 import { readStatusData } from '@/status/data';
 import { renderState } from '@/status/state';
 
@@ -13,6 +14,7 @@ export interface CommentOptions {
   readonly cwd: string;
   readonly out: string;
   readonly pr: string | undefined;
+  readonly name?: string | undefined;
   readonly env: NodeJS.ProcessEnv;
 }
 
@@ -34,9 +36,11 @@ export const publishComment = async (options: CommentOptions): Promise<PostedCom
   const data = await readStatusData(resolve(options.cwd, options.out));
   return upsertComment({
     target,
+    marker: markerFor(options.name),
     body: renderCommentBody({
       markdown,
       token: target.token,
+      name: options.name,
       state: data === null ? undefined : renderState(data),
     }),
   });

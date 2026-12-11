@@ -29,9 +29,11 @@ Options for run:
   --no-manual        Ignore manual approval: the commit trailer and BLINKPLATE_APPROVED
   --comment          Also post the report to the pull request when GITHUB_TOKEN or GH_TOKEN is set
   --status           Set the blinkplate commit status instead of failing on unapproved changes; needs GITHUB_TOKEN
+  --name <name>      Name this app when a repository holds several: check blinkplate/<name>, its own comment
 
 Options for comment:
   --pr <number>      Pull request number (default: from GITHUB_EVENT_PATH or BUILDKITE_PULL_REQUEST)
+  --name <name>      Update the comment of this app (the name given to run)
   --out <dir>        Report folder (default: blinkplate-report)
 
 Options for open:
@@ -40,7 +42,8 @@ Options for open:
   --port <port>      Port to serve on (default: 4173)
 
 Options for review (<folder> or <GitHub pull request URL>):
-  --artifact <name>  Artifact to download for a pull request URL (default: blinkplate-report)
+  --artifact <name>  Artifact to download for a pull request URL (default: blinkplate-report, or blinkplate-report-<name>)
+  --name <name>      The app to review: selects the artifact blinkplate-report-<name>
   --port <port>      Port to serve on (default: 4173)
   --no-browser       Print the URL without opening the browser
 

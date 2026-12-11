@@ -21,6 +21,11 @@ const results: readonly Result[] = [
 ];
 
 describe('renderMarkdown', () => {
+  it('names the app in the heading', () => {
+    expect(renderMarkdown(results, { name: 'web' })).toMatch(/^## blinkplate: web\n/);
+    expect(renderMarkdown(results)).toMatch(/^## blinkplate\n/);
+  });
+
   it('counts each state in the heading', () => {
     expect(renderMarkdown(results)).toContain('1 broken, 1 changed, 1 approved, 1 unchanged');
   });
