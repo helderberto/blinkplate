@@ -11,6 +11,8 @@ It screenshots every page of both with [Playwright](https://playwright.dev) and 
 
 > **Status:** before 1.0.0. A minor version may still change the config or the CLI.
 
+Try it in the [playground](https://github.com/helderberto/blinkplate-playground): open its pull request, look at the baseline and the new version in blinkplate's comment, and tick Approve or Reject to turn the check green or red.
+
 ## Motivation
 
 Teams now merge pull requests that coding agents write, many at a time. Tests catch broken logic, but not a footer that turned unreadable, a button pushed off screen, or a page that throws on load.
