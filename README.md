@@ -108,6 +108,8 @@ An intended change still fails until it's approved:
 - **By a rule:** a share of changed pixels at most `approve.maxDiffRatio`, or a page listed in `approve.pages`.
 - **By hand:** a `Blinkplate-Approved: yes` trailer, or `Blinkplate-Approved: home, pricing` to name pages, in a commit on the branch. `BLINKPLATE_APPROVED` takes the same values, and CI can set it from a pull request label. `blinkplate open` can commit the trailer for the pages you tick.
 
+When CI keeps the report as an artifact, `npx blinkplate review <pull request URL>` downloads it with `gh`, opens it and sets the check from your decision: see [Approvals](./docs/approvals.md#review-from-the-ci-artifact).
+
 No approval passes a broken page. See [Approvals](./docs/approvals.md).
 
 ## Use with AI factories

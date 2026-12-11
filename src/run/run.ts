@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 
@@ -14,6 +14,8 @@ import { captureSide } from '@/capture/side';
 import { SIDE } from '@/shared/types';
 import { publishStatus } from '@/status/publish';
 import { runUrlFrom } from '@/shared/run-url';
+import { reviewHintFrom } from '@/shared/review-hint';
+import { findPr } from '@/comment/target';
 
 export interface RunOptions {
   readonly cwd: string;
@@ -38,6 +40,12 @@ const approvedByHand = (options: RunOptions & { sha: string; trailer: string }):
         options.env[APPROVED_ENV] ?? '',
       ])
     : NOT_APPROVED;
+
+const currentPr = async ({ env, pr }: RunOptions) => {
+  const eventPath = env['GITHUB_EVENT_PATH'];
+  const event = eventPath ? await readFile(eventPath, 'utf8').catch(() => null) : null;
+  return findPr({ env, pr, event });
+};
 
 export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
   const configFile = resolve(options.cwd, options.config);
@@ -69,16 +77,15 @@ export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
     });
     const manual = approvedByHand({ ...options, sha, trailer: config.approve.trailer });
     const results = await compareSides({ outDir, base, head, config, manual });
-    await writeReport({
-      outDir,
-      results,
-      trailer: config.approve.trailer,
+    const markdown = {
       reportUrl: options.reportUrl,
       runUrl: runUrlFrom(options.env),
-    });
+      review: reviewHintFrom({ env: options.env, pr: await currentPr(options) }),
+    };
+    await writeReport({ outDir, results, trailer: config.approve.trailer, ...markdown });
     options.log(
       `
-${renderMarkdown(results, { reportUrl: options.reportUrl, runUrl: runUrlFrom(options.env) })}
+${renderMarkdown(results, markdown)}
 Report: ${relative(options.cwd, outDir)}/
 `,
     );

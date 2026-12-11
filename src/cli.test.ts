@@ -87,4 +87,18 @@ describe('runCli', () => {
     expect(await runCli(['init', '--ci', 'jenkins'], io)).toBe(EXIT.error);
     expect(err.join('')).toContain('--ci must be github, buildkite or none');
   });
+
+  it('asks for a folder or pull request url before reviewing', async () => {
+    const { io, err } = capture();
+
+    expect(await runCli(['review'], io)).toBe(EXIT.error);
+    expect(err.join('')).toContain('review needs a report folder or a GitHub pull request URL');
+  });
+
+  it('reports a missing report folder for review', async () => {
+    const { io, err } = capture();
+
+    expect(await runCli(['review', './nope', '--no-browser'], io)).toBe(EXIT.error);
+    expect(err.join('')).toContain('No report found in /nowhere/nope');
+  });
 });

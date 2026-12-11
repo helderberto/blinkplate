@@ -1,4 +1,4 @@
-import { resolveTarget } from './target';
+import { findPr, resolveTarget } from './target';
 import { SetupError } from '@/shared/errors';
 
 const env = { GITHUB_TOKEN: 'tok', GITHUB_REPOSITORY: 'acme/web' };
@@ -96,5 +96,20 @@ describe('resolveTarget', () => {
 
   it('fails with a setup error on an unreadable event payload', () => {
     expect(() => resolveTarget({ env, pr: undefined, event: 'not json' })).toThrow(SetupError);
+  });
+});
+
+describe('findPr', () => {
+  it('reads --pr, then the event, then Buildkite', () => {
+    const event = JSON.stringify({ pull_request: { number: 34 } });
+
+    expect(findPr({ env: {}, pr: '12', event })).toBe(12);
+    expect(findPr({ env: {}, pr: undefined, event })).toBe(34);
+    expect(findPr({ env: { BUILDKITE_PULL_REQUEST: '9' }, pr: undefined, event: null })).toBe(9);
+  });
+
+  it('returns undefined instead of throwing when there is none', () => {
+    expect(findPr({ env: {}, pr: undefined, event: null })).toBeUndefined();
+    expect(findPr({ env: {}, pr: undefined, event: 'not json' })).toBeUndefined();
   });
 });

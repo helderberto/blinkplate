@@ -49,6 +49,15 @@ const buildkitePr = (env: NodeJS.ProcessEnv): string | undefined => {
   return pr && pr !== 'false' ? pr : undefined;
 };
 
+export const findPr = ({ env, pr, event }: TargetOptions): number | undefined => {
+  try {
+    const found = Number(pr ?? prFromEvent(event) ?? buildkitePr(env));
+    return Number.isInteger(found) && found > 0 ? found : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export const resolveTarget = ({ env, pr, event }: TargetOptions): Target => {
   const token = env['GITHUB_TOKEN'] || env['GH_TOKEN'];
   if (!token) {

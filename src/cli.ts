@@ -7,6 +7,7 @@ import { commentCommand } from '@/comment/comment';
 import { loadConfig } from '@/config/config';
 import { initCommand } from '@/init/init';
 import { serveReport } from '@/report/open';
+import { reviewReport } from '@/review/review';
 import { runCommand } from '@/run/run';
 import { EXIT, USAGE, type ExitCode } from '@/shared/constants';
 import { decideCommand } from '@/status/decide';
@@ -37,6 +38,8 @@ const OPTIONS = {
   manual: { type: 'boolean', default: true },
   pr: { type: 'string' },
   port: { type: 'string', default: '4173' },
+  artifact: { type: 'string', default: 'blinkplate-report' },
+  browser: { type: 'boolean', default: true },
   ci: { type: 'string', default: 'github' },
   force: { type: 'boolean', default: false },
   help: { type: 'boolean', short: 'h' },
@@ -106,6 +109,22 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
     io.stdout.write(
       `Report: http://127.0.0.1:${values.port}/ (Ctrl+C to stop). Approvals commit to the current branch.\n`,
     );
+    return EXIT.ok;
+  }
+  if (command === 'review') {
+    const [, target] = positionals;
+    if (target === undefined) {
+      throw new UsageError('review needs a report folder or a GitHub pull request URL');
+    }
+    await reviewReport({
+      target,
+      artifact: values.artifact,
+      port: Number(values.port),
+      browser: values.browser,
+      cwd: io.cwd(),
+      env: io.env,
+      log: (line) => io.stdout.write(line),
+    });
     return EXIT.ok;
   }
   if (command === 'init') {

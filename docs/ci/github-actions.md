@@ -145,6 +145,8 @@ Three places, from quickest to fullest:
 - **Pull request comment.** `blinkplate comment` posts `report.md` and updates the same comment on the next push. It needs `pull-requests: write` and `GITHUB_TOKEN`.
 - **Artifact.** Download `blinkplate-report` for the side-by-side comparison, or host it: see [Hosting](../hosting.md).
 
+To open the artifact in one command, run `npx blinkplate review https://github.com/<owner>/<repo>/pull/<number>`. It needs the `gh` CLI, logged in. The comment shows this line when the report is not hosted. See [Review from the CI artifact](../approvals.md#review-from-the-ci-artifact).
+
 To post the comment from the `run` step, add `--comment`. It posts only when `GITHUB_TOKEN` or `GH_TOKEN` is set. Without a token it skips with a note, and a failed post never changes the exit code.
 
 ```yaml

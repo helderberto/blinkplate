@@ -10,6 +10,7 @@ import { postStatus } from './github';
 import { outcomeOf } from './outcome';
 import { headSha } from './sha';
 import { runUrlFrom } from '@/shared/run-url';
+import { reviewHintFrom } from '@/shared/review-hint';
 
 interface PublishOptions {
   readonly cwd: string;
@@ -57,6 +58,7 @@ export const publishStatus = async (options: PublishOptions): Promise<void> => {
       trailer: options.trailer,
       reportUrl: options.reportUrl,
       runUrl: runUrlFrom(env),
+      review: reviewHintFrom({ env, pr: target.pr }),
       commentUrl: posted.url,
     });
   }
