@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-11
+
 ### Added
 
 - `blinkplate review <folder or pull request URL>` serves a report from a CI artifact and opens it in your browser. With a URL it downloads the newest `blinkplate-report` artifact with `gh`. Approve and Reject set the `blinkplate` check, with no hosting needed.
@@ -86,7 +88,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blinkplate open` serves the last report.
 - Exit codes: 0 when nothing changed or every change is approved, 1 for a broken page or an unapproved change, 2 for a setup error.
 
-[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.9.0...HEAD
+[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/helderberto/blinkplate/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/helderberto/blinkplate/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/helderberto/blinkplate/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/helderberto/blinkplate/compare/v0.6.0...v0.7.0

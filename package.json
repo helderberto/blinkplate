@@ -1,6 +1,6 @@
 {
   "name": "blinkplate",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Visual regression checks for pull requests. Screenshots the baseline and the new version with Playwright in your own CI, and blocks the merge on broken or unapproved changes.",
   "keywords": [
     "visual-regression",
