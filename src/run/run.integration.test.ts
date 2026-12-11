@@ -10,7 +10,10 @@ const BASELINE = page('<h1 style="color:#111">Pricing</h1><p>Two plans</p>');
 const RESTYLED = page('<h1 style="color:#c00">Pricing</h1><p>Two plans</p>');
 const BROKEN = page('<h1>Pricing</h1><script>throw new Error("checkout failed")</script>');
 
-const run = (dir: string, overrides: { manual?: boolean; env?: NodeJS.ProcessEnv } = {}) =>
+const run = (
+  dir: string,
+  overrides: { manual?: boolean; env?: NodeJS.ProcessEnv; reportUrl?: string } = {},
+) =>
   runCommand({
     cwd: dir,
     base: 'main',
@@ -18,6 +21,7 @@ const run = (dir: string, overrides: { manual?: boolean; env?: NodeJS.ProcessEnv
     out: 'blinkplate-report',
     manual: overrides.manual ?? true,
     env: overrides.env ?? {},
+    reportUrl: overrides.reportUrl,
     log: () => true,
   });
 
@@ -44,6 +48,16 @@ describe('runCommand', () => {
     expect(await report(tempDir)).toContain('| home | desktop | changed |');
     expect(existsSync(join(tempDir, 'blinkplate-report', 'index.html'))).toBe(true);
     expect(existsSync(join(tempDir, 'blinkplate-report', 'diff', 'home--desktop.png'))).toBe(true);
+  });
+
+  it('links the hosted report in report.md with --report-url', async ({ tempDir }) => {
+    await onBranch(tempDir, { html: RESTYLED });
+
+    await run(tempDir, { reportUrl: 'https://reports.test/pr-7' });
+
+    const md = await report(tempDir);
+    expect(md).toContain('https://reports.test/pr-7/index.html');
+    expect(md).toContain('[diff](https://reports.test/pr-7/diff/home--desktop.png)');
   });
 
   it('passes a change approved by environment', async ({ tempDir }) => {

@@ -15,13 +15,20 @@ export const USAGE = `Usage: blinkplate <command> [options]
 
 Commands:
   run      Capture the baseline and the new version, then compare them
+  comment  Post the report to a GitHub pull request as one sticky comment
   open     Serve the last report
 
 Options for run:
   --base <ref>       Branch or commit to compare against, such as origin/main (required)
   --config <file>    Config file (default: blinkplate.config.json)
   --out <dir>        Report folder (default: blinkplate-report)
+  --report-url <url> Where the report is hosted: report.md links to it and to the images
   --no-manual        Ignore manual approval: the commit trailer and BLINKPLATE_APPROVED
+  --comment          Also post the report to the pull request when GITHUB_TOKEN or GH_TOKEN is set
+
+Options for comment:
+  --pr <number>      Pull request number (default: from GITHUB_EVENT_PATH or BUILDKITE_PULL_REQUEST)
+  --out <dir>        Report folder (default: blinkplate-report)
 
 Options for open:
   --config <file>    Config file (default: blinkplate.config.json)

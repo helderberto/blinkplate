@@ -109,6 +109,7 @@ See [AI factories](./docs/ai-factories.md).
 - [Configuration](./docs/configuration.md): every field of `blinkplate.config.json`
 - [Approvals](./docs/approvals.md): rules, trailers and labels
 - [CI](./docs/ci.md): GitHub Actions, other CI, and running locally
+- [Hosting](./docs/hosting.md): host the report and comment on the pull request
 - [AI factories](./docs/ai-factories.md): sandwright, other agents, Playwright MCP
 - [Releasing](./docs/releasing.md): versions, changelog and npm
 - [Decisions](./docs/adr/)

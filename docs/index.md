@@ -3,6 +3,7 @@
 - [Configuration](./configuration.md): every field of `blinkplate.config.json`
 - [Approvals](./approvals.md): rules, trailers and labels
 - [CI](./ci.md): GitHub Actions, other CI, and running locally
+- [Hosting](./hosting.md): host the report and comment on the pull request
 - [AI factories](./ai-factories.md): sandwright, other agents, Playwright MCP
 - [Releasing](./releasing.md): versions, changelog and npm
 

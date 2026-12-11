@@ -43,4 +43,21 @@ describe('renderMarkdown', () => {
 
     expect(md).toContain('a \\| b');
   });
+
+  it('links the hosted report and each row to its images when given a report url', () => {
+    const md = renderMarkdown(results, { reportUrl: 'https://example.com/pr-1/' });
+
+    expect(md).toContain('[Open the report](https://example.com/pr-1/index.html)');
+    expect(md).toContain(
+      '| pricing | desktop | changed | 2.34% of pixels ([head](https://example.com/pr-1/head/home--desktop.png), [diff](https://example.com/pr-1/diff/pricing.png)) |',
+    );
+    expect(md).toContain('| cart | desktop | broken | HTTP 500; Page error: boom ([head](');
+  });
+
+  it('keeps the plain instruction without a report url', () => {
+    const md = renderMarkdown(results, {});
+
+    expect(md).toContain('Open `index.html` in the report folder');
+    expect(md).not.toContain('](');
+  });
 });

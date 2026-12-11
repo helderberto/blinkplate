@@ -10,6 +10,7 @@ blinkplate compares the baseline (the base branch) with the new version (the pul
 - `src/config/`: reads and validates `blinkplate.config.json` with zod.
 - `src/git/`: merge-base, worktrees and trailers, through the `git` CLI.
 - `src/capture/`: runs setup and build, starts the app, and screenshots pages with Playwright.
+- `src/comment/`: the `comment` command: one sticky GitHub pull request comment from `report.md`.
 - `src/compare/`: health checks, pixel diffs and approval decisions. Pure functions, except `compare.ts`.
 - `src/report/`: the HTML and Markdown reports, and the `open` server.
 - `src/shared/`: exit codes, errors and types used by more than one module.

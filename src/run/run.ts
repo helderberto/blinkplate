@@ -19,6 +19,7 @@ export interface RunOptions {
   readonly config: string;
   readonly out: string;
   readonly manual: boolean;
+  readonly reportUrl?: string | undefined;
   readonly env: NodeJS.ProcessEnv;
   readonly log: (line: string) => boolean;
 }
@@ -47,8 +48,18 @@ export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
     const head = await captureSide({ side: SIDE.head, dir: options.cwd, config, outDir });
     const manual = approvedByHand({ ...options, sha, trailer: config.approve.trailer });
     const results = await compareSides({ outDir, base, head, config, manual });
-    await writeReport({ outDir, results, trailer: config.approve.trailer });
-    options.log(`\n${renderMarkdown(results)}\nReport: ${relative(options.cwd, outDir)}/\n`);
+    await writeReport({
+      outDir,
+      results,
+      trailer: config.approve.trailer,
+      reportUrl: options.reportUrl,
+    });
+    options.log(
+      `
+${renderMarkdown(results, { reportUrl: options.reportUrl })}
+Report: ${relative(options.cwd, outDir)}/
+`,
+    );
     return exitCodeFor(results);
   } finally {
     removeWorktree({ cwd: options.cwd, dir: worktree });
