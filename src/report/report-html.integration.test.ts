@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { chromium } from 'playwright';
+import { chromium, type Page } from 'playwright';
 import { PNG } from 'pngjs';
 
 import { serveReport } from './open';
@@ -21,6 +21,11 @@ const changed: Result = {
   diff: 'diff/home.png',
 };
 
+const style = (page: Page, prop: string) =>
+  page.evaluate(
+    `getComputedStyle([...document.querySelectorAll('.fb')].find((el) => el.offsetParent)).${prop}`,
+  );
+
 const OPTIONS = { trailer: 'Blinkplate-Approved' };
 
 const writeImage = async (dir: string, file: string) => {
@@ -29,9 +34,7 @@ const writeImage = async (dir: string, file: string) => {
 };
 
 describe('report page', () => {
-  it('switches to the slider and shows half of the baseline over the new version', async ({
-    tempDir,
-  }) => {
+  it('stacks the baseline clipped over the new version in the slider', async ({ tempDir }) => {
     await Promise.all(
       ['base/home.png', 'head/home.png', 'diff/home.png'].map((file) => writeImage(tempDir, file)),
     );
@@ -41,23 +44,24 @@ describe('report page', () => {
     await page.goto(`file://${join(tempDir, 'index.html')}`);
 
     await page.getByRole('button', { name: 'Slider' }).click();
-    const views = await page.getByRole('group', { name: 'View' }).getByRole('button').count();
-    const baselineWidth = await page
-      .getByAltText('Baseline')
-      .last()
-      .evaluate((img) => img.getBoundingClientRect().width);
-    const newWidth = await page
-      .getByAltText('New version')
-      .last()
-      .evaluate((img) => img.getBoundingClientRect().width);
-    const visibleBaseline = await page
-      .locator('.top')
-      .evaluate((top) => top.getBoundingClientRect().width);
+    const box = (alt: string) =>
+      page
+        .getByAltText(alt)
+        .first()
+        .evaluate((img) => img.getBoundingClientRect().width);
+    const half = await style(page, 'clipPath');
+    await page.getByLabel('Baseline width').first().fill('100');
+    const full = await style(page, 'clipPath');
+    const widths = [await box('Baseline'), await box('New version')];
+    const modes = await page
+      .getByRole('group', { name: 'Compare mode' })
+      .getByRole('button')
+      .count();
     await browser.close();
 
-    expect(views).toBe(3);
-    expect(baselineWidth).toBe(newWidth);
-    expect(visibleBaseline).toBe(newWidth / 2);
+    expect(modes).toBe(6);
+    expect(widths[0]).toBe(widths[1]);
+    expect(half).not.toBe(full);
   });
 
   it('builds the git command from the ticked pages when opened as a file', async ({ tempDir }) => {
@@ -69,8 +73,10 @@ describe('report page', () => {
 
     const hidden = await page.locator('#approve').isHidden();
     await page.getByLabel('Approve home').check();
+    await page.getByRole('link', { name: /pricing/ }).click();
     await page.getByLabel('Approve pricing').check();
     const command = await page.locator('#command').textContent();
+    await page.getByRole('link', { name: /home/ }).click();
     await page.getByLabel('Approve home').uncheck();
     const fewer = await page.locator('#command').textContent();
     await browser.close();
@@ -94,14 +100,14 @@ describe('report page', () => {
 
     const undecided = await projection.textContent();
     await page.getByLabel('Approve home').check();
-    await page.getByRole('button', { name: 'Reject' }).nth(1).click();
+    await page.getByRole('link', { name: /pricing/ }).click();
+    await page.getByRole('button', { name: 'Reject pricing' }).click();
     const rejected = await projection.textContent();
     const pricingBox = await page.getByLabel('Approve pricing').isChecked();
     await page.getByLabel('Approve pricing').check();
     const approved = await projection.textContent();
     const rejectPressed = await page
-      .getByRole('button', { name: 'Reject' })
-      .nth(1)
+      .getByRole('button', { name: 'Reject pricing' })
       .getAttribute('aria-pressed');
     await browser.close();
 
