@@ -1,6 +1,9 @@
-# blinkplate
-
-**Baseline against new. Nothing broken gets merged.**
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/banner/banner-dark.png 1x, ./docs/assets/banner/banner-dark@2x.png 2x">
+    <img alt="blinkplate: Baseline against new. Nothing broken gets merged." width="1280" src="./docs/assets/banner/banner.png" srcset="./docs/assets/banner/banner.png 1x, ./docs/assets/banner/banner@2x.png 2x">
+  </picture>
+</h1>
 
 blinkplate stops broken pages from reaching your main branch. It renders your web app twice in the same CI job: once from the base branch (the baseline) and once from the pull request (the new version).
 
@@ -124,6 +127,7 @@ See [AI factories](./docs/ai-factories.md).
 - [AI factories](./docs/ai-factories.md): sandwright, other agents, Playwright MCP
 - [Releasing](./docs/releasing.md): versions, changelog and npm
 - [Decisions](./docs/adr/)
+- [Brand assets](./docs/assets/): logo, banner, colours and type
 
 ## Development
 
