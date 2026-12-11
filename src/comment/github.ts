@@ -12,7 +12,12 @@ interface UpsertOptions {
   readonly body: string;
 }
 
-interface RequestOptions {
+export interface PostedComment {
+  readonly id: number;
+  readonly url: string;
+}
+
+export interface RequestOptions {
   readonly target: Target;
   readonly method: string;
   readonly path: string;
@@ -21,7 +26,7 @@ interface RequestOptions {
 
 const PER_PAGE = 100;
 
-const request = async <T>({ target, method, path, payload }: RequestOptions): Promise<T> => {
+export const request = async <T>({ target, method, path, payload }: RequestOptions): Promise<T> => {
   const response = await fetch(`${target.apiUrl}${path}`, {
     method,
     headers: {
@@ -56,16 +61,22 @@ const findMarked = async (target: Target, page = 1): Promise<Comment | undefined
   return findMarked(target, page + 1);
 };
 
-export const upsertComment = async ({ target, body }: UpsertOptions): Promise<void> => {
+interface Written {
+  readonly id: number;
+  readonly html_url: string;
+}
+
+export const upsertComment = async ({ target, body }: UpsertOptions): Promise<PostedComment> => {
   const existing = await findMarked(target);
-  if (existing === undefined) {
-    await request({ target, method: 'POST', path: issuePath(target), payload: { body } });
-    return;
-  }
-  await request({
-    target,
-    method: 'PATCH',
-    path: `/repos/${target.owner}/${target.repo}/issues/comments/${existing.id}`,
-    payload: { body },
-  });
+  const written = await request<Written>(
+    existing === undefined
+      ? { target, method: 'POST', path: issuePath(target), payload: { body } }
+      : {
+          target,
+          method: 'PATCH',
+          path: `/repos/${target.owner}/${target.repo}/issues/comments/${existing.id}`,
+          payload: { body },
+        },
+  );
+  return { id: written.id, url: written.html_url };
 };
