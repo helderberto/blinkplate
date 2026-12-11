@@ -3,7 +3,7 @@ import { MANAGERS, type ManagerName } from './managers';
 const CHECKOUT = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1';
 const PNPM = 'pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0';
 const NODE = 'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0';
-const BUN = 'oven-sh/setup-bun@v2';
+const BUN = 'oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0';
 const UPLOAD = 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2';
 
 const setupSteps = (manager: ManagerName): string => {
