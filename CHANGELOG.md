@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `run` from a subfolder of the repository, such as `apps/web` in a monorepo, now runs the baseline in the same subfolder. Before, the baseline set up, built and started the app from the repository root.
+
 ## [0.10.0] - 2026-12-11
 
 ### Added

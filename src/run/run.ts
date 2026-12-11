@@ -7,7 +7,7 @@ import { compareSides } from '@/compare/compare';
 import { loadConfig } from '@/config/config';
 import type { ExitCode } from '@/shared/constants';
 import { exitCodeFor } from '@/compare/decide';
-import { addWorktree, mergeBase, removeWorktree, trailerValues } from '@/git/git';
+import { addWorktree, mergeBase, removeWorktree, repoRoot, trailerValues } from '@/git/git';
 import { writeReport } from '@/report/report';
 import { renderMarkdown } from '@/report/report-md';
 import { captureSide } from '@/capture/side';
@@ -59,9 +59,10 @@ export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
   addWorktree({ cwd: options.cwd, dir: worktree, sha });
   try {
     options.log(`Baseline: ${options.base} at ${sha.slice(0, 7)}\n`);
+    const subfolder = relative(repoRoot(options.cwd), await realpath(options.cwd));
     const base = await captureSide({
       side: SIDE.base,
-      dir: worktree,
+      dir: join(worktree, subfolder),
       config,
       outDir,
       configDir,

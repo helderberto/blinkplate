@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { http, HttpResponse } from 'msw';
@@ -129,6 +129,21 @@ describe('runCommand', () => {
     await run(tempDir);
 
     expect(git(tempDir, ['worktree', 'list']).split('\n')).toHaveLength(1);
+  });
+
+  it('runs both sides from the same folder when the app lives in a subfolder', async ({
+    tempDir,
+  }) => {
+    await createSite({ dir: tempDir, html: BASELINE });
+    const app = join(tempDir, 'apps', 'web');
+    await mkdir(app, { recursive: true });
+    git(tempDir, ['mv', 'server.mjs', 'index.html', 'blinkplate.config.json', 'apps/web']);
+    git(tempDir, ['commit', '--quiet', '-m', 'move app']);
+    git(tempDir, ['switch', '--quiet', '-c', 'feature']);
+    await commitHtml({ dir: app, html: BASELINE, message: 'docs only' });
+
+    expect(await run(app)).toBe(EXIT.ok);
+    expect(await report(app)).toContain('0 broken, 0 changed, 0 approved, 1 unchanged');
   });
 
   describe('with --status', () => {

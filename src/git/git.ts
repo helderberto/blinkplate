@@ -21,6 +21,8 @@ const git = (cwd: string, args: readonly string[]): string => {
 export const mergeBase = (options: { cwd: string; base: string }): string =>
   git(options.cwd, ['merge-base', options.base, 'HEAD']);
 
+export const repoRoot = (cwd: string): string => git(cwd, ['rev-parse', '--show-toplevel']);
+
 export const addWorktree = (options: { cwd: string; dir: string; sha: string }): void => {
   git(options.cwd, ['worktree', 'add', '--quiet', '--detach', options.dir, options.sha]);
 };
