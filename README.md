@@ -77,7 +77,7 @@ pnpm blinkplate run --base main
 pnpm blinkplate open
 ```
 
-`run` prints a summary and writes `blinkplate-report/`. `open` serves it at `http://127.0.0.1:4173`, with the baseline and the new version side by side, on a slider, or as a diff.
+`run` prints a summary and writes `blinkplate-report/`. `open` serves it at `http://127.0.0.1:4173`, with the baseline and the new version side by side, on a slider, or as a diff. Ticking changed pages there and clicking **Approve selected** commits the approval to your current branch.
 
 | Exit code | Meaning |
 |---|---|
@@ -90,7 +90,7 @@ pnpm blinkplate open
 An intended change still fails until it's approved:
 
 - **By a rule:** a share of changed pixels at most `approve.maxDiffRatio`, or a page listed in `approve.pages`.
-- **By hand:** a `Blinkplate-Approved: yes` trailer in a commit on the branch, or `BLINKPLATE_APPROVED=1`, which CI can set from a pull request label.
+- **By hand:** a `Blinkplate-Approved: yes` trailer, or `Blinkplate-Approved: home, pricing` to name pages, in a commit on the branch. `BLINKPLATE_APPROVED` takes the same values, and CI can set it from a pull request label. `blinkplate open` can commit the trailer for the pages you tick.
 
 No approval passes a broken page. See [Approvals](./docs/approvals.md).
 

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 
+import { APPROVAL_MESSAGE } from '@/shared/constants';
 import { SetupError } from '@/shared/errors';
 import { withoutRepoEnv } from './env';
 
@@ -36,8 +37,6 @@ export const trailerValues = (options: {
   git(options.cwd, ['log', `--format=%(trailers:key=${options.key},valueonly)`, options.range])
     .split('\n')
     .filter((value) => value !== '');
-
-export const APPROVAL_MESSAGE = 'chore: approve visual changes';
 
 export const commitApproval = (options: { cwd: string; trailer: string }): void => {
   git(options.cwd, [

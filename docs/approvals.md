@@ -22,21 +22,30 @@ Anti-aliasing differences are ignored before any rule applies.
 
 ## Approval by hand
 
-Two ways approve every change on the branch:
+Two ways approve changes on the branch, every page or only the ones you name:
 
 - **A commit trailer.** Any commit between the baseline and `HEAD` that ends with the trailer:
 
   ```
   Restyle the pricing cards
 
-  Blinkplate-Approved: yes
+  Blinkplate-Approved: pricing
   ```
 
-- **An environment variable.** `BLINKPLATE_APPROVED=1`. In GitHub Actions, set it from a pull request label: see [CI](./ci.md).
+- **An environment variable.** `BLINKPLATE_APPROVED=pricing`. In GitHub Actions, set it from a pull request label: see [CI](./ci.md).
 
-Look at the report before approving: the approval covers every changed page, not one.
+The value is `yes` or `all` (the variable also takes `1`) to approve every changed page, or a comma-separated list of page names, such as `home, pricing`, to approve those pages at every viewport. Several trailers, and the variable, add up.
+
+Look at the report before approving. `Blinkplate-Approved: yes` covers every changed page, not one.
 
 `--no-manual` turns both off. Use it where the author of the commits mustn't approve them, such as a [coding agent](./ai-factories.md).
+
+## Approving from the report
+
+Changed pages in the report have a checkbox. Tick the pages you accept, then:
+
+- **In `blinkplate open`,** click **Approve selected**. blinkplate adds an empty commit to the current branch with message `chore: approve visual changes` and the trailer, for example `Blinkplate-Approved: home, pricing`. Push it to re-run CI. Only changed pages can be approved, and only from the page `open` served, not from another site.
+- **In a static report,** such as a CI artifact, the page shows the `git commit` command for the ticked pages, with a **Copy command** button. Run it in your checkout.
 
 ## Broken pages
 

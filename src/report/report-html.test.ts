@@ -13,9 +13,11 @@ const changed: Result = {
   diff: 'diff/pricing--mobile.png',
 };
 
+const OPTIONS = { trailer: 'Blinkplate-Approved' };
+
 describe('renderHtml', () => {
   it('shows the baseline, the new version and the diff of a change', () => {
-    const html = renderHtml([changed]);
+    const html = renderHtml([changed], OPTIONS);
 
     expect(html).toContain('src="base/pricing--mobile.png"');
     expect(html).toContain('src="head/pricing--mobile.png"');
@@ -23,17 +25,50 @@ describe('renderHtml', () => {
   });
 
   it('escapes text that comes from the page', () => {
-    const html = renderHtml([
-      { ...changed, state: STATE.broken, problems: ['Page error: <img src=x onerror=alert(1)>'] },
-    ]);
+    const html = renderHtml(
+      [{ ...changed, state: STATE.broken, problems: ['Page error: <img src=x onerror=alert(1)>'] }],
+      OPTIONS,
+    );
 
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
   });
 
   it('folds unchanged pages away', () => {
-    const html = renderHtml([{ ...changed, page: 'home', state: STATE.unchanged, diff: null }]);
+    const html = renderHtml(
+      [{ ...changed, page: 'home', state: STATE.unchanged, diff: null }],
+      OPTIONS,
+    );
 
     expect(html).toMatch(/<details[^>]*>\s*<summary>1 unchanged<\/summary>/);
+  });
+
+  it('gives each changed page a labelled checkbox and an approve action', () => {
+    const html = renderHtml([changed], OPTIONS);
+
+    expect(html).toMatch(
+      /<label[^>]*><input type="checkbox" data-page="pricing"[^>]*> Approve pricing<\/label>/,
+    );
+    expect(html).toContain('Approve selected');
+    expect(html).toContain('data-trailer="Blinkplate-Approved"');
+  });
+
+  it('offers no approval for pages that are broken, approved or unchanged', () => {
+    const others = [STATE.broken, STATE.approved, STATE.unchanged].map((state) => ({
+      ...changed,
+      state,
+    }));
+
+    const html = renderHtml(others, OPTIONS);
+
+    expect(html).not.toContain('type="checkbox"');
+    expect(html).not.toContain('Approve selected');
+  });
+
+  it('escapes the page name in the checkbox and the trailer in the toolbar', () => {
+    const html = renderHtml([{ ...changed, page: '"><b>x' }], { trailer: '"><i>' });
+
+    expect(html).not.toContain('<b>x');
+    expect(html).not.toContain('<i>');
   });
 });

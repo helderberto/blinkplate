@@ -47,7 +47,7 @@ export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
     const head = await captureSide({ side: SIDE.head, dir: options.cwd, config, outDir });
     const manual = approvedByHand({ ...options, sha, trailer: config.approve.trailer });
     const results = await compareSides({ outDir, base, head, config, manual });
-    await writeReport(outDir, results);
+    await writeReport({ outDir, results, trailer: config.approve.trailer });
     options.log(`\n${renderMarkdown(results)}\nReport: ${relative(options.cwd, outDir)}/\n`);
     return exitCodeFor(results);
   } finally {

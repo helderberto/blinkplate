@@ -7,6 +7,8 @@ export const EXIT = {
 export const TOKEN_HEADER = 'x-blinkplate-token';
 export const TOKEN_META = 'blinkplate-token';
 
+export const APPROVAL_MESSAGE = 'chore: approve visual changes';
+
 export type ExitCode = (typeof EXIT)[keyof typeof EXIT];
 
 export const USAGE = `Usage: blinkplate <command> [options]
