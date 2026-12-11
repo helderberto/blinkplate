@@ -1,15 +1,16 @@
 import { EXIT } from '@/shared/constants';
+import { approvedPages, NOT_APPROVED } from './approval';
 import { decide, exitCodeFor } from './decide';
 import { APPROVAL, STATE, type Result } from '@/shared/types';
 
-const rules = { maxDiffRatio: 0, pages: [], manual: false };
+const rules = { maxDiffRatio: 0, pages: [], manual: NOT_APPROVED };
 const clean = { page: 'home', problems: [], ratio: 0 };
 
 describe('decide', () => {
   it('marks a page with problems broken, even when approved', () => {
     const verdict = decide(
       { ...clean, problems: ['HTTP 500'], ratio: 0.5 },
-      { maxDiffRatio: 1, pages: ['home'], manual: true },
+      { maxDiffRatio: 1, pages: ['home'], manual: approvedPages(['all']) },
     );
 
     expect(verdict).toEqual({ state: STATE.broken, approvedBy: null });
@@ -32,9 +33,22 @@ describe('decide', () => {
   });
 
   it('approves a change by hand', () => {
-    const verdict = decide({ ...clean, ratio: 0.5 }, { ...rules, manual: true });
+    const verdict = decide({ ...clean, ratio: 0.5 }, { ...rules, manual: approvedPages(['all']) });
 
     expect(verdict).toEqual({ state: STATE.approved, approvedBy: APPROVAL.manual });
+  });
+
+  it('approves by hand only the named page', () => {
+    const manual = approvedPages(['pricing']);
+
+    expect(decide({ ...clean, ratio: 0.5 }, { ...rules, manual })).toEqual({
+      state: STATE.changed,
+      approvedBy: null,
+    });
+    expect(decide({ ...clean, page: 'pricing', ratio: 0.5 }, { ...rules, manual })).toEqual({
+      state: STATE.approved,
+      approvedBy: APPROVAL.manual,
+    });
   });
 
   it('leaves an unapproved change changed', () => {

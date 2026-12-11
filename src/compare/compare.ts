@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { PNG } from 'pngjs';
 
 import type { Config } from '@/config/config';
+import type { ApprovedPage } from './approval';
 import { decide } from './decide';
 import { findProblems } from './health';
 import { comparePngs, isBlank } from './image';
@@ -14,7 +15,7 @@ interface CompareOptions {
   readonly base: readonly Shot[];
   readonly head: readonly Shot[];
   readonly config: Config;
-  readonly manual: boolean;
+  readonly manual: ApprovedPage;
 }
 
 const readPng = async (outDir: string, file: string | null) =>

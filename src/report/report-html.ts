@@ -1,5 +1,6 @@
 import { REPORT_CSS, REPORT_JS } from './report-assets';
 import { byAttention, countLine, describeResult } from './summary';
+import { APPROVAL_MESSAGE } from '@/shared/constants';
 import { STATE, type Result } from '@/shared/types';
 
 const ESCAPES: Record<string, string> = {
@@ -33,6 +34,21 @@ const comparison = (result: Result) => `<div class="body">
 const problems = (result: Result) =>
   `<ul class="problems">${result.problems.map((problem) => `<li>${escape(problem)}</li>`).join('')}</ul>`;
 
+const pick = (result: Result) =>
+  result.state === STATE.changed
+    ? `<label class="pick"><input type="checkbox" data-page="${escape(result.page)}"> Approve ${escape(result.page)}</label>`
+    : '';
+
+const toolbar = (
+  options: HtmlOptions,
+) => `<section class="approve" aria-labelledby="approve-title" data-trailer="${escape(options.trailer)}" data-message="${escape(APPROVAL_MESSAGE)}">
+<h2 id="approve-title">Approve changes</h2>
+<p class="detail">Tick the changed pages you accept. An approval covers a page at every viewport.</p>
+<button type="button" id="approve" hidden disabled>Approve selected</button>
+<div id="manual" hidden><pre><code id="command" tabindex="0"></code></pre>
+<button type="button" id="copy" disabled>Copy command</button></div>
+<p id="approve-status" role="status"></p></section>`;
+
 const card = (result: Result) => {
   const broken = result.state === STATE.broken;
   const unchanged = result.state === STATE.unchanged;
@@ -40,11 +56,16 @@ const card = (result: Result) => {
 <h2>${escape(result.page)} · ${escape(result.viewport)}</h2>
 <span class="badge ${result.state}">${result.state}</span>
 <span class="detail">${broken ? '' : escape(describeResult(result))}</span>
+${pick(result)}
 ${broken || unchanged ? '' : views()}</div>
 ${broken ? problems(result) : ''}${unchanged ? figure(result.head, 'Page') : ''}${broken || unchanged ? '' : comparison(result)}</section>`;
 };
 
-export const renderHtml = (results: readonly Result[]): string => {
+export interface HtmlOptions {
+  readonly trailer: string;
+}
+
+export const renderHtml = (results: readonly Result[], options: HtmlOptions): string => {
   const sorted = byAttention(results);
   const attention = sorted.filter((result) => result.state !== STATE.unchanged);
   const unchanged = sorted.filter((result) => result.state === STATE.unchanged);
@@ -52,7 +73,8 @@ export const renderHtml = (results: readonly Result[]): string => {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>blinkplate report</title><style>${REPORT_CSS}</style></head>
 <body><header><h1>blinkplate report</h1><p class="counts">${escape(countLine(results))}</p></header>
-<main>${attention.map(card).join('\n')}
+<main>${results.some((result) => result.state === STATE.changed) ? toolbar(options) : ''}
+${attention.map(card).join('\n')}
 ${unchanged.length === 0 ? '' : `<details>\n<summary>${unchanged.length} unchanged</summary>${unchanged.map(card).join('\n')}</details>`}
 </main><script>${REPORT_JS}</script></body></html>
 `;

@@ -1,3 +1,5 @@
+import { TOKEN_HEADER, TOKEN_META } from '@/shared/constants';
+
 export const REPORT_CSS = `
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1115);--ink:light-dark(#15171c,#e6e9ee);--mute:light-dark(#5d6470,#9aa2ae);--rule:light-dark(#e2e5ea,#272c35);--panel:light-dark(#f4f5f7,#171a20);--broken:#d92d20;--changed:#e08a00;--approved:#2f6fed;--unchanged:#1f9d55}
 *{box-sizing:border-box;min-width:0}
@@ -27,6 +29,13 @@ img{display:block;max-width:100%;border:1px solid var(--rule)}
 .slider input{display:block;width:100%;margin-top:8px}
 [hidden]{display:none!important}
 ul.problems{margin:0;padding:16px 16px 16px 34px;color:var(--broken)}
+.pick{display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer}
+.approve{border:1px solid var(--rule);border-radius:10px;padding:12px 16px;margin:0 0 20px;background:var(--panel)}
+.approve h2{font-size:17px;margin:0 0 4px}
+.approve button{font:inherit;min-height:32px;padding:0 14px;border:1px solid var(--ink);border-radius:6px;background:var(--ink);color:var(--bg);cursor:pointer}
+.approve button:disabled{opacity:.5;cursor:not-allowed}
+.approve pre{margin:8px 0;padding:10px;overflow-x:auto;border:1px solid var(--rule);border-radius:6px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--approved);outline-offset:2px}
 details{margin-top:8px}summary{cursor:pointer;font-weight:600}
 `;
 
@@ -49,4 +58,57 @@ document.querySelectorAll('.card').forEach((card) => {
     sync();
   }
 });
+
+const approve = document.querySelector('.approve');
+if (approve) {
+  const token = document.querySelector('meta[name="${TOKEN_META}"]')?.content;
+  const boxes = [...document.querySelectorAll('input[data-page]')];
+  const button = approve.querySelector('#approve');
+  const manual = approve.querySelector('#manual');
+  const command = approve.querySelector('#command');
+  const copy = approve.querySelector('#copy');
+  const status = approve.querySelector('#approve-status');
+  const pages = () => [...new Set(boxes.filter((box) => box.checked).map((box) => box.dataset.page))];
+  const refresh = () => {
+    const list = pages().join(', ');
+    command.textContent = list === ''
+      ? 'Tick a page to build the command.'
+      : 'git commit --allow-empty -m "' + approve.dataset.message + '" --trailer "' + approve.dataset.trailer + ': ' + list + '"';
+    button.disabled = list === '';
+    copy.disabled = list === '';
+  };
+  boxes.forEach((box) => box.addEventListener('change', () => {
+    boxes.filter((other) => other.dataset.page === box.dataset.page).forEach((other) => { other.checked = box.checked; });
+    status.textContent = '';
+    refresh();
+  }));
+  button.hidden = !token;
+  manual.hidden = Boolean(token);
+  copy.addEventListener('click', () => {
+    navigator.clipboard.writeText(command.textContent).then(
+      () => { status.textContent = 'Command copied.'; },
+      () => { status.textContent = 'Copy failed. Select the command and copy it.'; },
+    );
+  });
+  button.addEventListener('click', async () => {
+    const chosen = pages();
+    button.disabled = true;
+    status.textContent = 'Committing...';
+    try {
+      const response = await fetch('/api/approve', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', '${TOKEN_HEADER}': token },
+        body: JSON.stringify({ pages: chosen }),
+      });
+      const body = await response.json();
+      status.textContent = response.ok
+        ? 'Committed approval for ' + chosen.join(', ') + '. Push to re-run CI.'
+        : 'Approval failed: ' + body.error;
+    } catch (error) {
+      status.textContent = 'Approval failed: ' + error.message;
+    }
+    button.disabled = false;
+  });
+  refresh();
+}
 `;

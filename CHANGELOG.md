@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Approve single pages: `Blinkplate-Approved: home, pricing` and `BLINKPLATE_APPROVED=home,pricing` approve only the named pages. `yes`, `all` and `1` still approve every changed page. Any other trailer value is now read as page names.
+- The report has a checkbox on each changed page. In `blinkplate open`, **Approve selected** commits the approval to your branch. In a static report, it shows the `git commit` command to copy.
+
 ## [0.1.1] - 2026-12-11
 
 ### Fixed

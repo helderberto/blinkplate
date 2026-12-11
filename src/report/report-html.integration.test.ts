@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { PNG } from 'pngjs';
 
+import { serveReport } from './open';
 import { renderHtml } from './report-html';
-import { it } from '@/test-support';
+import { createSite, freePort, git, it, page as sitePage } from '@/test-support';
 import { STATE, type Result } from '@/shared/types';
 
 const changed: Result = {
@@ -20,6 +21,8 @@ const changed: Result = {
   diff: 'diff/home.png',
 };
 
+const OPTIONS = { trailer: 'Blinkplate-Approved' };
+
 const writeImage = async (dir: string, file: string) => {
   await mkdir(join(dir, file, '..'), { recursive: true });
   await writeFile(join(dir, file), PNG.sync.write(new PNG({ width: 200, height: 100 })));
@@ -32,7 +35,7 @@ describe('report page', () => {
     await Promise.all(
       ['base/home.png', 'head/home.png', 'diff/home.png'].map((file) => writeImage(tempDir, file)),
     );
-    await writeFile(join(tempDir, 'index.html'), renderHtml([changed]));
+    await writeFile(join(tempDir, 'index.html'), renderHtml([changed], OPTIONS));
     const browser = await chromium.launch();
     const page = await browser.newPage();
     await page.goto(`file://${join(tempDir, 'index.html')}`);
@@ -55,5 +58,81 @@ describe('report page', () => {
     expect(views).toBe(3);
     expect(baselineWidth).toBe(newWidth);
     expect(visibleBaseline).toBe(newWidth / 2);
+  });
+
+  it('builds the git command from the ticked pages when opened as a file', async ({ tempDir }) => {
+    const results = [changed, { ...changed, page: 'pricing' }];
+    await writeFile(join(tempDir, 'index.html'), renderHtml(results, OPTIONS));
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.goto(`file://${join(tempDir, 'index.html')}`);
+
+    const hidden = await page.locator('#approve').isHidden();
+    await page.getByLabel('Approve home').check();
+    await page.getByLabel('Approve pricing').check();
+    const command = await page.locator('#command').textContent();
+    await page.getByLabel('Approve home').uncheck();
+    const fewer = await page.locator('#command').textContent();
+    await browser.close();
+
+    expect(hidden).toBe(true);
+    expect(command).toBe(
+      'git commit --allow-empty -m "chore: approve visual changes" --trailer "Blinkplate-Approved: home, pricing"',
+    );
+    expect(fewer).toBe(
+      'git commit --allow-empty -m "chore: approve visual changes" --trailer "Blinkplate-Approved: pricing"',
+    );
+  });
+
+  it('commits the approval when served by open', async ({ tempDir }) => {
+    await createSite({ dir: tempDir, html: sitePage('base') });
+    git(tempDir, ['config', 'user.name', 'Test']);
+    git(tempDir, ['config', 'user.email', 'test@example.com']);
+    const report = join(tempDir, 'blinkplate-report');
+    await mkdir(report);
+    await writeFile(join(report, 'result.json'), JSON.stringify([changed]));
+    await writeFile(join(report, 'index.html'), renderHtml([changed], OPTIONS));
+    const port = await freePort();
+    const server = await serveReport({ dir: report, port, cwd: tempDir, trailer: OPTIONS.trailer });
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${port}/`);
+
+    await page.getByLabel('Approve home').check();
+    await page.getByRole('button', { name: 'Approve selected' }).click();
+    await page.getByText('Committed approval for home. Push to re-run CI.').waitFor();
+    const copyHidden = await page.locator('#copy').isHidden();
+    await browser.close();
+    server.close();
+
+    expect(copyHidden).toBe(true);
+    expect(git(tempDir, ['log', '-1', '--format=%s'])).toBe('chore: approve visual changes');
+    expect(
+      git(tempDir, ['log', '-1', '--format=%(trailers:key=Blinkplate-Approved,valueonly)']),
+    ).toBe('home');
+  });
+
+  it('shows the error when the server rejects the approval', async ({ tempDir }) => {
+    await createSite({ dir: tempDir, html: sitePage('base') });
+    const report = join(tempDir, 'blinkplate-report');
+    await mkdir(report);
+    await writeFile(join(report, 'result.json'), JSON.stringify([]));
+    await writeFile(join(report, 'index.html'), renderHtml([changed], OPTIONS));
+    const port = await freePort();
+    const server = await serveReport({ dir: report, port, cwd: tempDir, trailer: OPTIONS.trailer });
+    const browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${port}/`);
+
+    await page.getByLabel('Approve home').check();
+    await page.getByRole('button', { name: 'Approve selected' }).click();
+    const message = await page
+      .getByRole('status')
+      .filter({ hasText: 'Approval failed' })
+      .textContent();
+    await browser.close();
+    server.close();
+
+    expect(message).toBe('Approval failed: Not a changed page: home');
   });
 });

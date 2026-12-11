@@ -4,6 +4,11 @@ export const EXIT = {
   error: 2,
 } as const;
 
+export const TOKEN_HEADER = 'x-blinkplate-token';
+export const TOKEN_META = 'blinkplate-token';
+
+export const APPROVAL_MESSAGE = 'chore: approve visual changes';
+
 export type ExitCode = (typeof EXIT)[keyof typeof EXIT];
 
 export const USAGE = `Usage: blinkplate <command> [options]
@@ -19,6 +24,7 @@ Options for run:
   --no-manual        Ignore manual approval: the commit trailer and BLINKPLATE_APPROVED
 
 Options for open:
+  --config <file>    Config file (default: blinkplate.config.json)
   --out <dir>        Report folder (default: blinkplate-report)
   --port <port>      Port to serve on (default: 4173)
 
