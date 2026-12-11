@@ -51,6 +51,17 @@ flowchart LR
 
 ## Quick start
 
+### Set up with init
+
+```bash
+pnpm add -D blinkplate
+pnpm blinkplate init
+```
+
+`init` detects your package manager and start script, then writes `blinkplate.config.json`, a `.gitignore` entry and a GitHub Actions workflow. It never overwrites a file unless you pass `--force`. Use `--ci buildkite` or `--ci none` for other setups. See [CI](./docs/ci.md#set-up-with-init).
+
+### Set up by hand
+
 ```bash
 pnpm add -D blinkplate
 pnpm exec playwright install --with-deps chromium
