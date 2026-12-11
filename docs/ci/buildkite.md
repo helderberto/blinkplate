@@ -37,6 +37,15 @@ steps:
 
 `annotate` reads `report.md` from standard input and shows the table at the top of the build page. The body can be up to 1 MiB. With a fixed `--context`, a re-run replaces the annotation instead of adding another.
 
+To review the artifact locally, download it, then serve it:
+
+```bash
+buildkite-agent artifact download "blinkplate-report/**/*" .
+npx blinkplate review ./blinkplate-report
+```
+
+Or download the files from the build's Artifacts tab into a folder. The comment shows this line when the report is not hosted.
+
 To link the annotation to the images, host the folder and pass `--report-url`: see [Hosting](../hosting.md).
 
 ## Comment on the pull request

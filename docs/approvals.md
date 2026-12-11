@@ -47,6 +47,18 @@ Changed pages in the report have a checkbox. Tick the pages you accept, then:
 - **In `blinkplate open`,** click **Approve selected**. blinkplate adds an empty commit to the current branch with message `chore: approve visual changes` and the trailer, for example `Blinkplate-Approved: home, pricing`. Push it to re-run CI. Only changed pages can be approved, and only from the page `open` served, not from another site.
 - **In a static report,** such as a CI artifact, the page shows the `git commit` command for the ticked pages, with a **Copy command** button. Run it in your checkout.
 
+## Review from the CI artifact
+
+When the report is not hosted, run `blinkplate review` on the pull request URL. It uses the `gh` CLI to download the newest `blinkplate-report` artifact for the head commit, serves it and opens your browser.
+
+```bash
+npx blinkplate review https://github.com/acme/web/pull/12
+```
+
+With a report made by `run --status --comment`, Approve and Reject tick the comment and set the `blinkplate` check, using your `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token`. Without it, approvals commit a trailer to the current branch.
+
+`review` also takes a folder, such as an unzipped artifact: `npx blinkplate review ./blinkplate-report`. Add `--no-browser` to print the URL only, `--port` to change it, and `--artifact` for another artifact name. `gh` must be installed and logged in for a URL.
+
 ## Approving in the pull request
 
 With `run --status`, your decision is what blocks or unblocks the merge. blinkplate posts a `blinkplate` commit status on the pull request, and branch protection requires it.
@@ -84,7 +96,7 @@ flowchart LR
 ### Where you decide
 
 - **In the pull request comment.** Tick the boxes. The `blinkplate decide` workflow sees the edit and sets the check.
-- **In `blinkplate open`.** Approve and Reject in the bottom panel tick the same boxes and set the check for you. It reads the token from `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token`.
+- **In `blinkplate open` or `blinkplate review`.** Approve and Reject in the bottom panel tick the same boxes and set the check for you. It reads the token from `GITHUB_TOKEN`, `GH_TOKEN` or `gh auth token`.
 
 A static report, such as a CI artifact, links to the pull request comment instead of offering buttons. A report made without `--status`, or without a posted comment, keeps the commit trailer flow above.
 

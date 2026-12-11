@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `blinkplate review <folder or pull request URL>` serves a report from a CI artifact and opens it in your browser. With a URL it downloads the newest `blinkplate-report` artifact with `gh`. Approve and Reject set the `blinkplate` check, with no hosting needed.
+- Without `--report-url`, the pull request comment adds the `npx blinkplate review` command next to the run link.
+
 ## [0.9.0] - 2026-12-11
 
 ### Changed
