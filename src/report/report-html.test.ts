@@ -24,6 +24,30 @@ describe('renderHtml', () => {
     expect(html).toContain('src="diff/pricing--mobile.png"');
   });
 
+  it('counts each state in the header', () => {
+    const html = renderHtml([changed, { ...changed, page: 'home', state: STATE.broken }], OPTIONS);
+
+    expect(html).toMatch(/<li class="stat broken"><b>1<\/b> broken<small>always fails CI<\/small>/);
+    expect(html).toMatch(/<li class="stat changed"><b>1<\/b> changed<small>fails until approved/);
+    expect(html).toMatch(/<li class="stat unchanged"><b>0<\/b> unchanged<small>passes/);
+  });
+
+  it('opens with the CI verdict and its reasons', () => {
+    const html = renderHtml([changed], OPTIONS);
+
+    expect(html).toContain('CI fails. The merge is blocked.');
+    expect(html).toContain('Changed: pricing.');
+  });
+
+  it('says what each capture does to CI and offers approve or reject on a change', () => {
+    const html = renderHtml([changed], OPTIONS);
+
+    expect(html).toContain('Blocks the merge until you approve it.');
+    expect(html).toContain(
+      '<button type="button" class="reject" data-page="pricing" aria-pressed="false" aria-label="Reject pricing">Reject</button>',
+    );
+  });
+
   it('escapes text that comes from the page', () => {
     const html = renderHtml(
       [{ ...changed, state: STATE.broken, problems: ['Page error: <img src=x onerror=alert(1)>'] }],
