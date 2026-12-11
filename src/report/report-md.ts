@@ -7,6 +7,7 @@ const cell = (text: string) => text.replaceAll('|', '\\|').replaceAll('\n', ' ')
 export interface MarkdownOptions {
   readonly reportUrl?: string | undefined;
   readonly runUrl?: string | undefined;
+  readonly review?: string | undefined;
 }
 
 const imageLinks = (result: Result, reportUrl: string | undefined): string => {
@@ -22,12 +23,13 @@ const imageLinks = (result: Result, reportUrl: string | undefined): string => {
   return links.length === 0 ? '' : ` (${links.join(', ')})`;
 };
 
-const footer = ({ reportUrl, runUrl }: MarkdownOptions) => {
+const footer = ({ reportUrl, runUrl, review }: MarkdownOptions) => {
   if (reportUrl !== undefined) {
     return `[Open the report](${joinUrl(reportUrl, 'index.html')}) to compare the baseline with the new version.`;
   }
   if (runUrl !== undefined) {
-    return `[Download the report](${runUrl}) from the run, then open \`index.html\` to compare the baseline with the new version.`;
+    const download = `[Download the report](${runUrl}) from the run, then open \`index.html\` to compare the baseline with the new version.`;
+    return review === undefined ? download : `${download}\n\n${review}`;
   }
   return 'Open `index.html` in the report folder to compare the baseline with the new version.';
 };

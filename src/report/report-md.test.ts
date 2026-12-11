@@ -81,4 +81,21 @@ describe('renderMarkdown', () => {
       '[Download the report](https://github.com/acme/web/actions/runs/7#artifacts) from the run, then open `index.html` to compare the baseline with the new version.',
     );
   });
+
+  it('adds the review command after the run link', () => {
+    const md = renderMarkdown(results, {
+      runUrl: 'https://github.com/acme/web/actions/runs/7#artifacts',
+      review: 'Or review it locally: `npx blinkplate review https://github.com/acme/web/pull/3`',
+    });
+
+    expect(md).toContain(
+      'with the new version.\n\nOr review it locally: `npx blinkplate review https://github.com/acme/web/pull/3`\n',
+    );
+  });
+
+  it('leaves the review command out when the report is hosted', () => {
+    const md = renderMarkdown(results, { reportUrl: 'https://r.test', review: 'Or review it' });
+
+    expect(md).not.toContain('Or review it');
+  });
 });
