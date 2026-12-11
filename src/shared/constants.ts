@@ -21,6 +21,7 @@ Options for run:
   --base <ref>       Branch or commit to compare against, such as origin/main (required)
   --config <file>    Config file (default: blinkplate.config.json)
   --out <dir>        Report folder (default: blinkplate-report)
+  --report-url <url> Where the report is hosted: report.md links to it and to the images
   --no-manual        Ignore manual approval: the commit trailer and BLINKPLATE_APPROVED
 
 Options for open:

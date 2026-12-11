@@ -27,6 +27,7 @@ const OPTIONS = {
   base: { type: 'string' },
   config: { type: 'string', default: 'blinkplate.config.json' },
   out: { type: 'string', default: 'blinkplate-report' },
+  'report-url': { type: 'string' },
   manual: { type: 'boolean', default: true },
   port: { type: 'string', default: '4173' },
   help: { type: 'boolean', short: 'h' },
@@ -62,7 +63,14 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
       throw new UsageError('run needs --base <ref>, such as --base origin/main');
     }
     const log = (line: string) => io.stdout.write(line);
-    return runCommand({ ...values, base: values.base, cwd: io.cwd(), env: io.env, log });
+    return runCommand({
+      ...values,
+      base: values.base,
+      reportUrl: values['report-url'],
+      cwd: io.cwd(),
+      env: io.env,
+      log,
+    });
   }
   if (command === 'open') {
     const cwd = io.cwd();
