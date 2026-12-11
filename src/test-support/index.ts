@@ -6,6 +6,8 @@ import { join } from 'node:path';
 
 import { test } from 'vitest';
 
+import { withoutRepoEnv } from '@/git/env';
+
 export const it = test.extend<{ tempDir: string }>({
   tempDir: async ({ task }, use) => {
     const dir = await mkdtemp(join(await realpath(tmpdir()), `blinkplate-${task.id}-`));
@@ -26,7 +28,7 @@ export const git = (cwd: string, args: readonly string[]): string =>
       'commit.gpgsign=false',
       ...args,
     ],
-    { cwd, encoding: 'utf8' },
+    { cwd, encoding: 'utf8', env: withoutRepoEnv(process.env) },
   ).trim();
 
 export const freePort = (): Promise<number> =>
