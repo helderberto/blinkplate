@@ -6,6 +6,7 @@ const cell = (text: string) => text.replaceAll('|', '\\|').replaceAll('\n', ' ')
 
 export interface MarkdownOptions {
   readonly reportUrl?: string | undefined;
+  readonly imagesUrl?: string | undefined;
   readonly runUrl?: string | undefined;
   readonly review?: string | undefined;
   readonly name?: string | undefined;
@@ -39,11 +40,12 @@ export const renderMarkdown = (
   results: readonly Result[],
   options: MarkdownOptions = {},
 ): string => {
+  const imagesUrl = options.imagesUrl ?? options.reportUrl;
   const rows = byAttention(results)
     .filter((result) => result.state !== STATE.unchanged)
     .map(
       (result) =>
-        `| ${cell(result.page)} | ${result.viewport} | ${result.state} | ${cell(describeResult(result))}${imageLinks(result, options.reportUrl)} |`,
+        `| ${cell(result.page)} | ${result.viewport} | ${result.state} | ${cell(describeResult(result))}${imageLinks(result, imagesUrl)} |`,
     );
   const table =
     rows.length === 0
@@ -56,7 +58,7 @@ export const renderMarkdown = (
     '',
     ...table,
     '',
-    ...(options.reportUrl === undefined ? [] : renderGalleries(results, options.reportUrl)),
+    ...(imagesUrl === undefined ? [] : renderGalleries(results, imagesUrl)),
     footer(options),
     '',
   ].join('\n');

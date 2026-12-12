@@ -8,6 +8,7 @@ import { loadConfig } from '@/config/config';
 import type { ExitCode } from '@/shared/constants';
 import { exitCodeFor } from '@/compare/decide';
 import { addWorktree, mergeBase, removeWorktree, repoRoot, trailerValues } from '@/git/git';
+import { autoImages } from '@/images/auto';
 import { writeReport } from '@/report/report';
 import { renderMarkdown } from '@/report/report-md';
 import { captureSide } from '@/capture/side';
@@ -26,6 +27,7 @@ export interface RunOptions {
   readonly reportUrl?: string | undefined;
   readonly status: boolean;
   readonly comment: boolean;
+  readonly images?: boolean | undefined;
   readonly name?: string | undefined;
   readonly pr?: string | undefined;
   readonly env: NodeJS.ProcessEnv;
@@ -79,8 +81,12 @@ export const runCommand = async (options: RunOptions): Promise<ExitCode> => {
     });
     const manual = approvedByHand({ ...options, sha, trailer: config.approve.trailer });
     const results = await compareSides({ outDir, base, head, config, manual });
+    const imagesUrl = options.images
+      ? await autoImages({ ...options, outDir, results })
+      : undefined;
     const markdown = {
       reportUrl: options.reportUrl,
+      imagesUrl,
       runUrl: runUrlFrom(options.env),
       review: reviewHintFrom({
         env: options.env,
