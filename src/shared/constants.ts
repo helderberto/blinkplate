@@ -39,12 +39,12 @@ Options for comment:
 Options for open:
   --config <file>    Config file (default: blinkplate.config.json)
   --out <dir>        Report folder (default: blinkplate-report)
-  --port <port>      Port to serve on (default: 4173)
+  --port <port>      Port to serve on, or a free one if taken (default: 4173)
 
 Options for review (<folder> or <GitHub pull request URL>):
   --artifact <name>  Artifact to download for a pull request URL (default: blinkplate-report, or blinkplate-report-<name>)
   --name <name>      The app to review: selects the artifact blinkplate-report-<name>
-  --port <port>      Port to serve on (default: 4173)
+  --port <port>      Port to serve on, or a free one if taken (default: 4173)
   --no-browser       Print the URL without opening the browser
 
 Options for init:

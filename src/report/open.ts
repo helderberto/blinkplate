@@ -26,6 +26,15 @@ interface ServeOptions {
   readonly env: NodeJS.ProcessEnv;
 }
 
+const listen = ({ server, port }: { server: Server; port: number }) =>
+  new Promise<Server>((done, fail) => {
+    server.once('error', fail);
+    server.listen(port, '127.0.0.1', () => {
+      server.off('error', fail);
+      done(server);
+    });
+  });
+
 const fileFor = (root: string, url: string | undefined) => {
   const path = decodeURIComponent(new URL(url ?? '/', 'http://report').pathname);
   const file = resolve(root, `.${path.endsWith('/') ? `${path}index.html` : path}`);
@@ -95,7 +104,15 @@ export const serveReport = (options: ServeOptions): Promise<Server> => {
       res.end(file.endsWith(`${sep}index.html`) ? withToken(body.toString('utf8'), token) : body);
     }, notFound);
   });
-  return new Promise((done) => {
-    server.listen(options.port, '127.0.0.1', () => done(server));
+  return listen({ server, port: options.port }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EADDRINUSE') {
+      throw error;
+    }
+    return listen({ server, port: 0 });
   });
+};
+
+export const reportUrl = (server: Server): string => {
+  const address = server.address();
+  return `http://127.0.0.1:${typeof address === 'object' && address !== null ? address.port : 0}/`;
 };

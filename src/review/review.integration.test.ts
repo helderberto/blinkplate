@@ -1,8 +1,11 @@
+import { once } from 'node:events';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 
 import { reviewReport } from './review';
 import type { Gh } from './types';
+import { reportUrl } from '@/report/open';
 import { writeStatusData } from '@/status/data';
 import { freePort, it } from '@/test-support';
 
@@ -108,6 +111,29 @@ describe('reviewReport', () => {
     server.close();
 
     expect(lines.join('')).toContain('Decisions update the blinkplate check on acme/web#7');
+  });
+
+  it('prints the port it really serves on when the asked one is taken', async ({ tempDir }) => {
+    await report(tempDir, false);
+    const port = await freePort();
+    const taken = createServer().listen(port, '127.0.0.1');
+    await once(taken, 'listening');
+    const lines: string[] = [];
+
+    const server = await reviewReport({
+      target: join(tempDir, 'blinkplate-report'),
+      port,
+      browser: false,
+      cwd: tempDir,
+      env: {},
+      log: (line) => lines.push(line) > 0,
+    });
+    const url = reportUrl(server);
+    server.close();
+    taken.close();
+
+    expect(lines.join('')).toContain(url);
+    expect(lines.join('')).not.toContain(`:${port}/`);
   });
 
   it('rejects a folder without a report', async ({ tempDir }) => {
