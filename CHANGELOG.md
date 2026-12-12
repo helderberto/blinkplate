@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-12
+
 ### Fixed
 
 - `open` and `review` serve on a free port when the asked one is taken, and print the real address, instead of crashing with `EADDRINUSE`.
@@ -108,7 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blinkplate open` serves the last report.
 - Exit codes: 0 when nothing changed or every change is approved, 1 for a broken page or an unapproved change, 2 for a setup error.
 
-[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.11.1...HEAD
+[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.11.2...HEAD
+[0.11.2]: https://github.com/helderberto/blinkplate/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/helderberto/blinkplate/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/helderberto/blinkplate/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/helderberto/blinkplate/compare/v0.9.0...v0.10.0
