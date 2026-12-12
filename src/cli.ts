@@ -6,7 +6,7 @@ import { autoComment } from '@/comment/auto';
 import { commentCommand } from '@/comment/comment';
 import { loadConfig } from '@/config/config';
 import { initCommand } from '@/init/init';
-import { serveReport } from '@/report/open';
+import { reportUrl, serveReport } from '@/report/open';
 import { reviewReport } from '@/review/review';
 import { runCommand } from '@/run/run';
 import { EXIT, USAGE, type ExitCode } from '@/shared/constants';
@@ -103,7 +103,7 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
   if (command === 'open') {
     const cwd = io.cwd();
     const config = await loadConfig(resolve(cwd, values.config));
-    await serveReport({
+    const server = await serveReport({
       dir: `${cwd}/${values.out}`,
       port: Number(values.port),
       cwd,
@@ -111,7 +111,7 @@ const dispatch = async (argv: readonly string[], io: Io): Promise<ExitCode> => {
       env: io.env,
     });
     io.stdout.write(
-      `Report: http://127.0.0.1:${values.port}/ (Ctrl+C to stop). Approvals commit to the current branch.\n`,
+      `Report: ${reportUrl(server)} (Ctrl+C to stop). Approvals commit to the current branch.\n`,
     );
     return EXIT.ok;
   }

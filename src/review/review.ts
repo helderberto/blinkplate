@@ -8,7 +8,7 @@ import { ghRunner } from './gh';
 import { parsePrUrl } from './pr-url';
 import type { Gh } from './types';
 import { DEFAULT_TRAILER } from '@/config/config';
-import { serveReport } from '@/report/open';
+import { reportUrl, serveReport } from '@/report/open';
 import { SetupError } from '@/shared/errors';
 import { artifactFor } from '@/shared/name';
 import { readStatusData } from '@/status/data';
@@ -59,7 +59,7 @@ export const reviewReport = async (options: ReviewOptions): Promise<Server> => {
     trailer: DEFAULT_TRAILER,
     env: options.env,
   });
-  const url = `http://127.0.0.1:${options.port}/`;
+  const url = reportUrl(server);
   options.log(`Report: ${url} (Ctrl+C to stop)\n${await decisionsLine(dir)}\n`);
   if (options.browser) {
     openBrowser({ url, env: options.env, platform: process.platform });

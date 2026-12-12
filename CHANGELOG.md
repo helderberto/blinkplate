@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `open` and `review` serve on a free port when the asked one is taken, and print the real address, instead of crashing with `EADDRINUSE`.
+
 ## [0.11.1] - 2026-12-12
 
 ### Fixed

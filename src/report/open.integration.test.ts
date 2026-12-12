@@ -1,10 +1,12 @@
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
-import { serveReport } from './open';
+import { reportUrl, serveReport } from './open';
 import { writeStatusData } from '@/status/data';
 import { renderState } from '@/status/state';
 import { commitHtml, createSite, freePort, git, it, page } from '@/test-support';
@@ -79,6 +81,22 @@ describe('serveReport', () => {
     expect(index.headers.get('content-type')).toContain('text/html');
     expect(await index.text()).toBe('<h1>report</h1>');
     expect(outside.status).toBe(404);
+  });
+
+  it('serves on a free port when the asked port is taken', async ({ tempDir }) => {
+    await writeFile(join(tempDir, 'index.html'), '<h1>report</h1>');
+    const port = await freePort();
+    const taken = createServer().listen(port, '127.0.0.1');
+    await once(taken, 'listening');
+
+    const server = await serveReport({ dir: tempDir, port, cwd: tempDir, trailer: 'T', env: {} });
+    const url = reportUrl(server);
+    const index = await fetch(url);
+    server.close();
+    taken.close();
+
+    expect(url).not.toBe(`http://127.0.0.1:${port}/`);
+    expect(await index.text()).toBe('<h1>report</h1>');
   });
 
   it('injects a random token into the index and listens on loopback only', async ({ tempDir }) => {
