@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-12
+
 ### Added
 
 - `run --images` pushes the images of changed and broken pages to a `blinkplate-images` branch, so the pull request comment shows them without hosting the report. See [Show the images in the comment](docs/ci/github-actions.md#show-the-images-in-the-comment).
@@ -114,7 +116,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `blinkplate open` serves the last report.
 - Exit codes: 0 when nothing changed or every change is approved, 1 for a broken page or an unapproved change, 2 for a setup error.
 
-[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.11.2...HEAD
+[unreleased]: https://github.com/helderberto/blinkplate/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/helderberto/blinkplate/compare/v0.11.2...v0.12.0
 [0.11.2]: https://github.com/helderberto/blinkplate/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/helderberto/blinkplate/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/helderberto/blinkplate/compare/v0.10.0...v0.11.0
