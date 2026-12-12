@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `run --images` pushes the images of changed and broken pages to a `blinkplate-images` branch, so the pull request comment shows them without hosting the report. See [Show the images in the comment](docs/ci/github-actions.md#show-the-images-in-the-comment).
+
 ## [0.11.2] - 2026-12-12
 
 ### Fixed

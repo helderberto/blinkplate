@@ -28,6 +28,7 @@ Options for run:
   --report-url <url> Where the report is hosted: report.md links to it and to the images
   --no-manual        Ignore manual approval: the commit trailer and BLINKPLATE_APPROVED
   --comment          Also post the report to the pull request when GITHUB_TOKEN or GH_TOKEN is set
+  --images           Push changed pages' images to the blinkplate-images branch, so the comment shows them
   --status           Set the blinkplate commit status instead of failing on unapproved changes; needs GITHUB_TOKEN
   --name <name>      Name this app when a repository holds several: check blinkplate/<name>, its own comment
 

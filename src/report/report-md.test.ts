@@ -103,4 +103,18 @@ describe('renderMarkdown', () => {
 
     expect(md).not.toContain('Or review it');
   });
+
+  it('shows images from a published images url and keeps the run link', () => {
+    const md = renderMarkdown(results, {
+      imagesUrl: 'https://github.com/acme/web/raw/c1/7/web',
+      runUrl: 'https://github.com/acme/web/actions/runs/9#artifacts',
+    });
+
+    expect(md).toContain(
+      '<img src="https://github.com/acme/web/raw/c1/7/web/diff/pricing.png" width="300">',
+    );
+    expect(md).toContain(
+      '[Download the report](https://github.com/acme/web/actions/runs/9#artifacts)',
+    );
+  });
 });

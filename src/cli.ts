@@ -35,6 +35,7 @@ const OPTIONS = {
   out: { type: 'string', default: 'blinkplate-report' },
   'report-url': { type: 'string' },
   comment: { type: 'boolean', default: false },
+  images: { type: 'boolean', default: false },
   status: { type: 'boolean', default: false },
   manual: { type: 'boolean', default: true },
   pr: { type: 'string' },
