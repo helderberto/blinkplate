@@ -185,6 +185,26 @@ To link the comment to a hosted report, pass its address:
       - run: pnpm blinkplate run --base "origin/$GITHUB_BASE_REF" --report-url "https://example.github.io/web/pr-${{ github.event.pull_request.number }}/"
 ```
 
+### Show the images in the comment
+
+A comment can only show images that have an address, and an artifact has none. Add `--images` to push the Baseline, New and Diff images of changed and broken pages to a `blinkplate-images` branch. The comment then shows them above the Approve and Reject boxes.
+
+```yaml
+permissions:
+  contents: write
+  pull-requests: write
+  statuses: write
+# ...
+      - run: pnpm blinkplate run --base "origin/$GITHUB_BASE_REF" --status --comment --images
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+```
+
+- Each pull request and app has its own folder on the branch, so parallel jobs don't overwrite each other.
+- The images link to the exact commit, so an older comment keeps its images.
+- The branch grows with every run. Delete it now and then; the next run creates it again.
+- If the push fails, as on a fork, the comment links the artifact instead.
+
 ## Comment as a bot
 
 The comment comes from whoever owns the token. With `github.token` it shows as `github-actions[bot]`.
